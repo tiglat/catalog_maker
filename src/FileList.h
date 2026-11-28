@@ -10,6 +10,8 @@
 
 #include "GlobalVars.h"
 #include "IStringOperations.h"
+#include "ILineGenerator.h"
+#include "TextLineGenerator.h"
 
 template <typename TChar>
 struct FileListItem
@@ -33,11 +35,12 @@ struct FileListItem
 };
 
 
-template <typename TFile, typename TChar, typename TString>
+template <typename TChar, typename TString>
 class FileList
 {
 private:
 
+    using TFile = FileListItem<TChar>;
     using TFilePtr = std::shared_ptr<TFile>;
     using TList    = std::list<TFilePtr>;
     using TListPtr = std::shared_ptr<TList>;
@@ -62,7 +65,7 @@ private:
 
     DWORD _TotalFiles = 0;
 
-    USHORT _DirIndent = 0;
+    std::unique_ptr<ILineGenerator<TFile, TChar, TString>> _pLineGenerator;
 
     // Maximum size of file or dir found in the list. Used to calc width of size field
     DWORD64 _MaxSize = 0;
@@ -134,6 +137,15 @@ public:
 
         _SizeColWidth = static_cast<USHORT>(_pStringOperations->ConvertFileSizeToString(_MaxSize).length());
 
+        _pLineGenerator = std::make_unique<TextLineGenerator<TFile, TChar, TString>>(
+            _pStringOperations,
+            _pSourceFolder,
+            _FileNameColWidth,
+            _FileExtColWidth,
+            _SizeColWidth,
+            _TotalSize,
+            _TotalFiles);
+
         //auto start = std::chrono::high_resolution_clock::now();
         if (!g_SortParam.bUnsorted)
         {
@@ -173,233 +185,22 @@ public:
 
     TString GetCurrentFileLine()
     {
-        TString result;
-        auto pFileInfo = (*_Cursor);
-
-        if (pFileInfo->iType == TYPE_DIRECTORY)
-        {
-            GetDirLine(result, pFileInfo);
-        }
-        else
-        {
-            GetFileLine(result, pFileInfo);
-        }
-
-        result += _pStringOperations->GetEndLineChars();
-
-        return result;
+        return _pLineGenerator->GetCurrentFileLine(_Cursor->get());
     }
 
     TString GetHeaderLine()
     {
-        TString result;
-
-        result += _pStringOperations->FILE_NAME_COLUMN;
-
-        InsertIndent(result, _FileNameColWidth + 4 - result.length());
-
-        if (g_ViewParam.bFileName)
-        {
-            if (g_ViewParam.bExt && g_FormatParam.bExtSeparately)
-            {
-                result += _pStringOperations->EXT_COLUMN;
-                InsertIndent(result, _FileExtColWidth);
-            }
-
-            if (g_ViewParam.bSize)
-            {
-                result += _pStringOperations->SIZE_COLUMN;
-                // Column name has length 4, distance between columns 3 
-                InsertIndent(result, _SizeColWidth - 4 + 3);
-            }
-
-            if (g_ViewParam.bDate)
-            {
-                result += _pStringOperations->DATE_COLUMN;
-                InsertIndent(result, 8);
-            }
-
-            if (g_ViewParam.bTime)
-            {
-                result += _pStringOperations->TIME_COLUMN;
-                InsertIndent(result, 6);
-            }
-
-            if (g_ViewParam.bCreationDateTime && g_ViewParam.bDate)
-            {
-                result += _pStringOperations->CREATION_DATE_COLUMN;
-                InsertIndent(result, 6);
-            }
-
-            if (g_ViewParam.bCreationDateTime && g_ViewParam.bTime)
-            {
-                result += _pStringOperations->CREATION_TIME_COLUMN;
-                InsertIndent(result, 4);
-            }
-
-            if (g_ViewParam.bAttr)
-            {
-                result += _pStringOperations->ATTR_COLUMN;
-            }
-        }
-        else if (g_ViewParam.bDirName && g_ViewParam.bApplyToDirs)
-        {
-            if (g_ViewParam.bDirSize)
-            {
-                result += _pStringOperations->SIZE_COLUMN;
-                InsertIndent(result, _SizeColWidth - 4 + 3);
-            }
-
-            if (g_ViewParam.bDate)
-            {
-                result += _pStringOperations->DATE_COLUMN;
-                InsertIndent(result, 8);
-            }
-
-            if (g_ViewParam.bTime)
-            {
-                result += _pStringOperations->TIME_COLUMN;
-                InsertIndent(result, 6);
-            }
-
-            if (g_ViewParam.bCreationDateTime && g_ViewParam.bDate)
-            {
-                result += _pStringOperations->CREATION_DATE_COLUMN;
-                InsertIndent(result, 6);
-            }
-
-            if (g_ViewParam.bCreationDateTime && g_ViewParam.bTime)
-            {
-                result += _pStringOperations->CREATION_TIME_COLUMN;
-                InsertIndent(result, 4);
-            }
-
-            if (g_ViewParam.bAttr)
-            {
-                result += _pStringOperations->ATTR_COLUMN;
-            }
-        }
-
-        result += _pStringOperations->GetEndLineChars();
-        return result;
+        return _pLineGenerator->GetHeaderLine();
     }
-
 
     TString GetDividingLine()
     {
-        TString result;
-
-        InsertChar(result, '-', _FileNameColWidth);
-        InsertIndent(result, 4);
-
-        if ( g_ViewParam.bFileName )
-        {
-            if ( g_ViewParam.bExt && g_FormatParam.bExtSeparately )
-            {
-                InsertChar(result, '-', _FileExtColWidth);
-                InsertIndent(result, 3);
-            }
-
-            if (g_ViewParam.bSize)
-            {
-                InsertChar(result, '-', _SizeColWidth);
-                InsertIndent(result, 3);
-            }
-
-            if (g_ViewParam.bDate)
-            {
-                InsertChar(result, '-', 10);
-                InsertIndent(result, 2);
-            }
-
-            if ( g_ViewParam.bTime )
-            {
-                InsertChar(result, '-', 8);
-                InsertIndent(result, 2);
-            }
-
-            if ( g_ViewParam.bCreationDateTime && g_ViewParam.bDate )
-            {
-                InsertChar(result, '-', 10);
-                InsertIndent(result, 2);
-            }
-
-            if ( g_ViewParam.bCreationDateTime && g_ViewParam.bTime )
-            {
-                InsertChar(result, '-', 8);
-                InsertIndent(result, 2);
-            }
-
-            if ( g_ViewParam.bAttr )
-            {
-                InsertChar(result, '-', 4);
-            }
-            
-        }
-        else if ( g_ViewParam.bDirName && g_ViewParam.bApplyToDirs )
-        {
-            if (g_ViewParam.bDirSize)
-            {
-                InsertChar(result, '-', _SizeColWidth);
-                InsertIndent(result, 3);
-            }
-
-            if (g_ViewParam.bDate)
-            {
-                InsertChar(result, '-', 10);
-                InsertIndent(result, 2);
-            }
-
-            if (g_ViewParam.bTime)
-            {
-                InsertChar(result, '-', 8);
-                InsertIndent(result, 2);
-            }
-
-            if ( g_ViewParam.bCreationDateTime && g_ViewParam.bDate )
-            {
-                InsertChar(result, '-', 10);
-                InsertIndent(result, 2);
-            }
-
-            if ( g_ViewParam.bCreationDateTime && g_ViewParam.bTime )
-            {
-                InsertChar(result, '-', 8);
-                InsertIndent(result, 2);
-            }
-
-            if (g_ViewParam.bAttr)
-            {
-                InsertChar(result, '-', 4);
-            }
-        }
-
-        result += _pStringOperations->GetEndLineChars();
-        return result;
+        return _pLineGenerator->GetDividingLine();
     }
 
     TString GetFooterLine()
     {
-        TString result;
-
-        // print total size and number of the files
-        if (g_ViewParam.bFileName)
-        {
-            result += _pStringOperations->FOOTER_TOTAL_FILES;
-            result += _pStringOperations->ConvertIntToString(_TotalFiles);
-
-            if (g_ViewParam.bSize)
-            {
-                result += _pStringOperations->FOOTER_TOTAL_SIZE;
-                result += _pStringOperations->ConvertFileSizeToString(_TotalSize);
-            }
-
-            // don't include symbol '\r' in order to read 
-            // the list file easier
-            result += '\n';
-        }
-
-        return result;
+        return _pLineGenerator->GetFooterLine();
     }
 
 
@@ -736,257 +537,6 @@ private:
         return pFileName[_pStringOperations->StrLen(pFileName) - 1] == '\\';
     }
 
-    void GetDirLine(TString &str, TFilePtr &pFileInfo)
-    {
-        if (g_ViewParam.bDirName)
-        {
-            if (g_FormatParam.bIndentAll)
-            {
-                _DirIndent = _pStringOperations->StrNChr(pFileInfo->pPath, '\\') - 1; 
-                _DirIndent = (_DirIndent) * g_FormatParam.Width;
-            }
-
-            InsertIndent(str, _DirIndent);
-
-            if (g_ViewParam.bApplyToDirs && g_ViewParam.bFullName)
-            {
-                // print full name including path
-                str += _pSourceFolder;
-            }
-
-            str += pFileInfo->pPath;
-
-            if (g_ViewParam.bApplyToDirs)
-            {
-                // make indent to get next column
-                InsertIndent(str, _FileNameColWidth + 4 - str.length());
-
-                if (g_ViewParam.bFileName && g_ViewParam.bExt && g_FormatParam.bExtSeparately)
-                {
-                    InsertIndent(str, _FileExtColWidth + 3);
-                }
-
-                // make empty indent, don't print size
-                if (g_ViewParam.bFileName && g_ViewParam.bSize && !g_ViewParam.bDirSize)
-                {
-                    InsertIndent(str, _SizeColWidth + 3);
-                }
-
-                // print dir size
-                if (g_ViewParam.bDirSize)
-                {
-                    auto intStr = _pStringOperations->ConvertFileSizeToString(pFileInfo->iSize);
-                    size_t len = intStr.length();
-                    InsertIndent(str, _SizeColWidth - len);
-                    str += intStr;
-                    InsertIndent(str, 3);
-                }
-
-                // print file date and time
-                if (g_ViewParam.bDate || g_ViewParam.bTime)
-                {
-                    InsertDateTime(str, pFileInfo);
-                }
-
-                // print file creation date
-                if (g_ViewParam.bCreationDateTime && (g_ViewParam.bDate || g_ViewParam.bTime))
-                {
-                    InsertCreationDateTime(str, pFileInfo);
-                }
-
-                // print file attributes
-                if (g_ViewParam.bAttr)
-                {
-                    InsertAttributeChars(str, pFileInfo);
-                }
-            }
-        }
-
-    }
-
-    void GetFileLine(TString &str, TFilePtr &pFileInfo)
-    {
-        size_t len = 0;
-
-        if (g_ViewParam.bFileName)
-        {
-            if (g_FormatParam.bIndentAll || g_FormatParam.bIndentFiles)
-            {
-                if (pFileInfo->pPath != nullptr)
-                {
-                    InsertIndent(str, _DirIndent + g_FormatParam.Width);
-                }
-            }
-
-            // print file path
-            if (g_ViewParam.bFullName)
-            {
-                str += _pSourceFolder;
-                if (pFileInfo->pPath != nullptr)
-                {
-                    str += pFileInfo->pPath;
-                    str += '\\';
-                }
-            }
-
-            // print file name
-            if (pFileInfo->pName != nullptr)
-            {
-                str += pFileInfo->pName;
-            }
-
-            // print file extension with file name
-            if (g_ViewParam.bExt && pFileInfo->pExt && !g_FormatParam.bExtSeparately)
-            {
-                str += '.';
-                str += pFileInfo->pExt;
-            }
-
-            InsertIndent(str, _FileNameColWidth + 4 - str.length());
-
-            // print file extension separately
-            if (g_ViewParam.bExt && pFileInfo->pExt && g_FormatParam.bExtSeparately)
-            {
-                str += pFileInfo->pExt;
-                len = _pStringOperations->StrLen(pFileInfo->pExt);
-            }
-
-            if (g_ViewParam.bExt && g_FormatParam.bExtSeparately)
-            {
-                InsertIndent(str, _FileExtColWidth + 3 - len);
-            }
-
-            // print file size
-            if (g_ViewParam.bSize)
-            {
-                auto intStr = _pStringOperations->ConvertFileSizeToString(pFileInfo->iSize);
-                len = intStr.length();
-                InsertIndent(str, _SizeColWidth - len);
-                str += intStr;
-                InsertIndent(str, 3);
-            }
-
-            // print file date and time
-            if (g_ViewParam.bDate || g_ViewParam.bTime)
-            {
-                InsertDateTime(str, pFileInfo);
-            }
-
-            // print file creation date and time
-            if (g_ViewParam.bCreationDateTime && (g_ViewParam.bDate || g_ViewParam.bTime))
-            {
-                InsertCreationDateTime(str, pFileInfo);
-            }
-
-            // print file attributes
-            if (g_ViewParam.bAttr)
-            {
-                InsertAttributeChars(str, pFileInfo);
-            }
-        }
-    }
-
-    void InsertIndent(TString &str, size_t num)
-    {
-        for (size_t i = 0; i < num; i++)
-        {
-            str += ' ';
-        }
-    }
-
-    void InsertChar(TString& str, TChar ch, USHORT num)
-    {
-        for (USHORT i = 0; i < num; i++)
-        {
-            str += ch;
-        }
-    }
-
-    void InsertAttributeChars(TString& str, TFilePtr& pFileItem)
-    {
-        if (pFileItem->Attr & FILE_ATTRIBUTE_READONLY)
-        {
-            //idx += sprintf( pBuf + idx, "r" );
-            str += 'r';
-        }
-        else
-        {
-            //idx += sprintf(pBuf + idx, "-");
-            str += '-';
-        }
-
-        if (pFileItem->Attr & FILE_ATTRIBUTE_ARCHIVE)
-        {
-            //idx += sprintf(pBuf + idx, "a");
-            str += 'a';
-        }
-        else
-        {
-            //idx += sprintf(pBuf + idx, "-");
-            str += '-';
-        }
-
-        if (pFileItem->Attr & FILE_ATTRIBUTE_HIDDEN)
-        {
-            //idx += sprintf(pBuf + idx, "h");
-            str += 'h';
-        }
-        else
-        {
-            //idx += sprintf(pBuf + idx, "-");
-            str += '-';
-        }
-
-        if (pFileItem->Attr & FILE_ATTRIBUTE_SYSTEM)
-        {
-            //idx += sprintf(pBuf + idx, "s");
-            str += 's';
-        }
-        else
-        {
-            //idx += sprintf(pBuf + idx, "-");
-            str += '-';
-        }
-    }
-
-    void InsertDateTime(TString& str, TFilePtr& pFileItem)
-    {
-        SYSTEMTIME FileTime;
-
-        FileTimeToLocalFileTime(&pFileItem->DateTime, &pFileItem->DateTime);
-        FileTimeToSystemTime(&pFileItem->DateTime, &FileTime);
-
-        if (g_ViewParam.bDate)
-        {
-            str += _pStringOperations->ConvertDateToString(FileTime);
-        }
-
-        if (g_ViewParam.bTime)
-        {
-            str += _pStringOperations->ConvertTimeToString(FileTime);
-        }
-
-    }
-
-    void InsertCreationDateTime(TString& str, TFilePtr& pFileItem)
-    {
-        SYSTEMTIME FileTime;
-
-        FileTimeToLocalFileTime(&pFileItem->CreationDateTime, &pFileItem->CreationDateTime);
-        FileTimeToSystemTime(&pFileItem->CreationDateTime, &FileTime);
-
-        if (g_ViewParam.bDate)
-        {
-            str += _pStringOperations->ConvertDateToString(FileTime);
-        }
-
-        if (g_ViewParam.bTime)
-        {
-            str += _pStringOperations->ConvertTimeToString(FileTime);
-        }
-
-    }    
-
     /*****************************************************************************
         Routine:     CalculateIndent
     ------------------------------------------------------------------------------
@@ -1261,7 +811,7 @@ private:
 
 
 template <>
-bool FileList<FileListItem<char>, char, std::string>::GetFileAttr(char const *pFileName, LPVOID FileDescriptor)
+bool FileList<char, std::string>::GetFileAttr(char const *pFileName, LPVOID FileDescriptor)
 {
     return GetFileAttributesExA(
         pFileName,
@@ -1272,7 +822,7 @@ bool FileList<FileListItem<char>, char, std::string>::GetFileAttr(char const *pF
 
 
 template <>
-bool FileList<FileListItem<WCHAR>, WCHAR, std::wstring>::GetFileAttr(WCHAR const *pFileName, LPVOID FileDescriptor)
+bool FileList<WCHAR, std::wstring>::GetFileAttr(WCHAR const *pFileName, LPVOID FileDescriptor)
 {
     return GetFileAttributesExW(
         pFileName,

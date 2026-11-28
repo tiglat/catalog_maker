@@ -235,7 +235,7 @@ PackFiles(
 
         AnsiStringOperations ops;
 
-        FileList<FileListItem<char>, char, std::string> list(AddList, SrcPath, &ops, WildCardAsRegex);
+        FileList<char, std::string> list(AddList, SrcPath, &ops, WildCardAsRegex);
 
         DWORD BytesWritten = 0;
         string s = list.GetHeaderLine();
@@ -365,7 +365,7 @@ PackFilesW(
         std::basic_regex<WCHAR> WildCardAsRegex(GetWildCardAsRegexW(), std::regex_constants::icase);
         WideStringOperations ops;
 
-        FileList<FileListItem<WCHAR>, WCHAR, std::wstring> list(AddList, SrcPath, &ops, WildCardAsRegex);
+        FileList<WCHAR, std::wstring> list(AddList, SrcPath, &ops, WildCardAsRegex);
         
         DWORD BytesWritten = 0;
 

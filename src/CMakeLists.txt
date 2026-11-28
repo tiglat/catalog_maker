@@ -27,7 +27,9 @@ set(CATALOGMAKER_HDRS
     CatalogReader.h
     FileList.h
     GlobalVars.h
+    ILineGenerator.h
     IStringOperations.h
+    TextLineGenerator.h
     resource.h
     SupportFunc.h
     UIFunc.h

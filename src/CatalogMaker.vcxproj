@@ -188,7 +188,9 @@
     <ClInclude Include="CatalogReader.h" />
     <ClInclude Include="FileList.h" />
     <ClInclude Include="GlobalVars.h" />
+    <ClInclude Include="ILineGenerator.h" />
     <ClInclude Include="IStringOperations.h" />
+    <ClInclude Include="TextLineGenerator.h" />
     <ClInclude Include="resource.h" />
     <ClInclude Include="SupportFunc.h" />
     <ClInclude Include="UIFunc.h" />
