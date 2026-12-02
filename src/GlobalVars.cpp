@@ -30,7 +30,7 @@ TViewParam		g_ViewParam =
 TSortParam		g_SortParam = 
 		{ TRUE, FALSE, FALSE, FALSE, FALSE, FALSE };
 TFormatParam	g_FormatParam = 
-		{ TRUE, FALSE, 3, FALSE };
+		{ TRUE, FALSE, 3, FALSE, 0 };
 
 TDlgDesc		g_DlgDesc;		// 
 TRxDesc			g_RxDesc;

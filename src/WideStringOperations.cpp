@@ -15,6 +15,8 @@ const WCHAR* IStringOperations<WCHAR, wstring>::ATTR_COLUMN        = L"Attr";
 
 const WCHAR* IStringOperations<WCHAR, wstring>::FOOTER_TOTAL_FILES = L"\r\ntotal files ";
 const WCHAR* IStringOperations<WCHAR, wstring>::FOOTER_TOTAL_SIZE  = L"    total size ";
+const WCHAR IStringOperations<WCHAR, wstring>::CSV_DELIMITER      = L'|';
+
 
 bool WideStringOperations::IsNotNullOrEmpty(const WCHAR* pStr)
 {
@@ -61,7 +63,7 @@ std::wstring WideStringOperations::ConvertDateToString(SYSTEMTIME& DateTime)
     constexpr USHORT BufLen = 13;
     char buf[BufLen];
 
-    snprintf(buf, BufLen, "%02d.%02d.%4d  ", DateTime.wDay, DateTime.wMonth, DateTime.wYear);
+    snprintf(buf, BufLen, "%02d.%02d.%4d", DateTime.wDay, DateTime.wMonth, DateTime.wYear);
 
     WCHAR wbuf[BufLen];
     USHORT WBufLen = sizeof(wbuf);
@@ -79,7 +81,7 @@ std::wstring WideStringOperations::ConvertTimeToString(SYSTEMTIME& DateTime)
     const USHORT BufLen =11;
     char buf[BufLen];
 
-    snprintf(buf, BufLen, "%02d:%02d.%02d  ", DateTime.wHour, DateTime.wMinute, DateTime.wSecond);
+    snprintf(buf, BufLen, "%02d:%02d.%02d", DateTime.wHour, DateTime.wMinute, DateTime.wSecond);
 
     WCHAR wbuf[BufLen];
     USHORT WBufLen = sizeof(wbuf);

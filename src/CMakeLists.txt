@@ -24,12 +24,16 @@ set(CATALOGMAKER_SRCS
 # ---- Заголовочные файлы (.h) (для удобства просмотра в IDE) ----
 set(CATALOGMAKER_HDRS
     AnsiStringOperations.h
+    CatalogFileException.h
+    CatalogFileWriter.h
+    CatalogWriter.h
     CatalogReader.h
     FileList.h
     GlobalVars.h
     ILineGenerator.h
     IStringOperations.h
     TextLineGenerator.h
+    CsvLineGenerator.h
     resource.h
     SupportFunc.h
     UIFunc.h

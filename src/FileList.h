@@ -12,27 +12,29 @@
 #include "IStringOperations.h"
 #include "ILineGenerator.h"
 #include "TextLineGenerator.h"
+#include "CsvLineGenerator.h"
 
 template <typename TChar>
 struct FileListItem
 {
-    FileType    iType;
-    DWORD64		iSize;
-    FILETIME	DateTime;
-    FILETIME	CreationDateTime;
-    DWORD		Attr;
+    FileType    iType{};
+    DWORD64     iSize{};
+    FILETIME	DateTime{};
+    FILETIME	CreationDateTime{};
+    DWORD		Attr{};
 
     // Pointer to path part of file name passed into the plugin by TotalCommander.
     // It could be full, partly full or short.
-    TChar *pPath;
+    TChar* pPath{ nullptr };
 
     // Short file name
-    TChar *pName;
+    TChar *pName{ nullptr };
 
     // File name extension
-    TChar *pExt;
+    TChar *pExt{ nullptr };
 
 };
+
 
 
 template <typename TChar, typename TString>
@@ -41,36 +43,23 @@ class FileList
 private:
 
     using TFile = FileListItem<TChar>;
-    using TFilePtr = std::shared_ptr<TFile>;
-    using TList    = std::list<TFilePtr>;
-    using TListPtr = std::shared_ptr<TList>;
+    using TFilePtr = std::unique_ptr<TFile>;
     //using TStringView = std::conditional<std::is_same<TChar, char>::value, std::string_view, std::wstring_view>;
 
     // Proxy class for string operations
     IStringOperations<TChar, TString> *_pStringOperations;
     TString _pSourceFolder;
 
-    TListPtr _List;
+    std::list<TFilePtr> _List;
     typename std::list<TFilePtr>::iterator  _Cursor;
 
-
-
-    // Maximum length of file name column. Take into account indent length.
-    USHORT _FileNameColWidth = 0;
-
-    // Maximum length of file extension column. 
-    USHORT _FileExtColWidth = 0;
-
-    DWORD64	_TotalSize = 0;
-
-    DWORD _TotalFiles = 0;
+    TListLayout _Layout;
 
     std::unique_ptr<ILineGenerator<TFile, TChar, TString>> _pLineGenerator;
 
     // Maximum size of file or dir found in the list. Used to calc width of size field
     DWORD64 _MaxSize = 0;
 
-    USHORT _SizeColWidth = 0;
 
 public:
     FileList(TChar *pAddList, TChar *pSourceFolder, IStringOperations<TChar, TString> *pOps, std::basic_regex<TChar> &WildCardAsRegex) 
@@ -84,8 +73,6 @@ public:
         // take pointer to the first file in the AddList
         TChar *pFileName = pAddList;
 
-        _List = TListPtr(new TList());
-
         while (_pStringOperations->IsNotNullOrEmpty(pFileName))
         {
             // calc length in advance because the file name will be splited in CreateFileInfo
@@ -95,7 +82,7 @@ public:
             {
                 if (g_ViewParam.bDirName)
                 {
-                    _List->push_back(CreateDirInfo(pFileName));
+                    _List.push_back(CreateDirInfo(pFileName));
                 }
             }
             else
@@ -107,7 +94,7 @@ public:
                     // check if the file name is matched to mask list
                     if (std::regex_match(pShortFileName, WildCardAsRegex))
                     {
-                        _List->push_back(CreateFileInfo(pFileName));
+                        _List.push_back(CreateFileInfo(pFileName));
                     }
                 }
             }
@@ -119,7 +106,7 @@ public:
         // increase MaxLen if we will include full file name
         if (g_ViewParam.bFullName)
         {
-            _FileNameColWidth += (USHORT) _pStringOperations->StrLen(pSourceFolder);
+            _Layout.FileNameColWidth += (USHORT) _pStringOperations->StrLen(pSourceFolder);
         }
 
         // if list should contain directories and dir size is selected
@@ -131,25 +118,30 @@ public:
             // we need to remove files from list because they were added to calculate dir size only 
             if (!g_ViewParam.bFileName)
             {
-                _List->remove_if([](const TFilePtr& value) {return value->iType == FileType::FTYPE_FILE; });
+                _List.remove_if([](const TFilePtr& value) {return value->iType == FileType::FTYPE_FILE; });
             }
         }
 
-        _SizeColWidth = static_cast<USHORT>(_pStringOperations->ConvertFileSizeToString(_MaxSize).length());
+        _Layout.SizeColWidth = static_cast<USHORT>(_pStringOperations->ConvertFileSizeToString(_MaxSize).length());
 
-        _pLineGenerator = std::make_unique<TextLineGenerator<TFile, TChar, TString>>(
-            _pStringOperations,
-            _pSourceFolder,
-            _FileNameColWidth,
-            _FileExtColWidth,
-            _SizeColWidth,
-            _TotalSize,
-            _TotalFiles);
+        if (g_FormatParam.OutputFormat == FORMAT_DELIMITED)
+        {
+            _pLineGenerator = std::make_unique<CsvLineGenerator<TFile, TChar, TString>>(
+                _pStringOperations,
+                _pSourceFolder);
+        }
+        else
+        {
+            _pLineGenerator = std::make_unique<TextLineGenerator<TFile, TChar, TString>>(
+                _pStringOperations,
+                _pSourceFolder,
+                _Layout);
+        }
 
         //auto start = std::chrono::high_resolution_clock::now();
         if (!g_SortParam.bUnsorted)
         {
-            _List->sort(LessFileComparer(_pStringOperations));
+            _List.sort(LessFileComparer(_pStringOperations));
         }
         //auto stop = std::chrono::high_resolution_clock::now();
         //auto duration = std::chrono::duration_cast<std::chrono::microseconds>(stop - start);
@@ -159,7 +151,7 @@ public:
 
     void First()
     {
-        _Cursor = _List->begin();
+        _Cursor = _List.begin();
     }
 
 
@@ -170,7 +162,15 @@ public:
 
     bool IsEnd()
     {
-        return _Cursor == _List->end();
+        return _Cursor == _List.end();
+    }
+
+    // Non-owning pointer to the current list item. The item is owned by _List.
+    // Valid while FileList is alive. Returns nullptr if the cursor is at the end.
+    // Does not move the cursor, so there is no copying of the item data.
+    const TFile* GetCurrentRecord() const
+    {
+        return _Cursor == _List.end() ? nullptr : _Cursor->get();
     }
 
     TChar* GetCurrentFileName()
@@ -185,7 +185,7 @@ public:
 
     TString GetCurrentFileLine()
     {
-        return _pLineGenerator->GetCurrentFileLine(_Cursor->get());
+        return _pLineGenerator->GetCurrentFileLine(GetCurrentRecord());
     }
 
     TString GetHeaderLine()
@@ -336,7 +336,7 @@ private:
     public:
         LessFileComparer(IStringOperations<TChar, TString>* ops) : _pStringOperations(ops) {}
 
-        bool operator() (const std::shared_ptr<TFile> &lhs, const std::shared_ptr<TFile> &rhs)
+        bool operator() (const TFilePtr& lhs, const TFilePtr& rhs)
         {
             bool rv = false;
 
@@ -484,9 +484,9 @@ private:
     };
 
 
-    DWORD64 CalcDirectorySize(TFilePtr dir)
+    DWORD64 CalcDirectorySize(TFile* dir)
     {
-        TFilePtr dirInfo = dir;
+        TFile*  dirInfo = dir;
         DWORD64 dirSize = 0;
 
         // for first element we don't need to move next since it could be directory
@@ -498,7 +498,7 @@ private:
 
         while (!IsEnd())
         {
-            auto pItem = *_Cursor;
+            auto pItem = _Cursor->get();
 
             if (pItem->iType == FileType::FTYPE_FILE)
             {
@@ -711,9 +711,9 @@ private:
 
         auto PathLen = _pStringOperations->StrLen(pFileInfo->pPath);
         auto length = PathLen + CalculateIndent(pFileInfo->pPath);
-        if (length > _FileNameColWidth)
+        if (length > _Layout.FileNameColWidth)
         {
-            _FileNameColWidth = (USHORT)length;
+            _Layout.FileNameColWidth = (USHORT)length;
         }
 
         return pFileInfo;
@@ -763,8 +763,8 @@ private:
             pFileInfo->iSize = 0;
         }
 
-        _TotalSize += pFileInfo->iSize;
-        _TotalFiles++;
+        _Layout.TotalSize += pFileInfo->iSize;
+        _Layout.TotalFiles++;
         if (pFileInfo->iSize > _MaxSize) { _MaxSize = pFileInfo->iSize; }
 
         auto Length = (USHORT)_pStringOperations->StrLen(pFileName) + CalculateIndent(pFileName);
@@ -785,9 +785,9 @@ private:
             *pFileInfo->pExt = 0;
             ++pFileInfo->pExt;
             ExtLen = (int)_pStringOperations->StrLen(pFileInfo->pExt);
-            if (ExtLen > _FileExtColWidth)
+            if (ExtLen > _Layout.FileExtColWidth)
             {
-                _FileExtColWidth = (USHORT) ExtLen;
+                _Layout.FileExtColWidth = (USHORT) ExtLen;
             }
         }
 
@@ -796,9 +796,9 @@ private:
             Length += ExtLen + 1;
         }
 
-        if (Length > _FileNameColWidth)
+        if (Length > _Layout.FileNameColWidth)
         {
-            _FileNameColWidth = Length;
+            _Layout.FileNameColWidth = Length;
         }
 
         return pFileInfo;

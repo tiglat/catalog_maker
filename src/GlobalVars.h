@@ -65,11 +65,19 @@ typedef struct _TSortParam{
     BOOL	bDescent;
 } TSortParam;
 
+enum CatalogFormat
+{
+    FORMAT_ALIGNED_TEXT = 0,
+    FORMAT_DELIMITED    = 1
+};
+
+
 typedef struct _TFormatParam{ 
     BOOL	bIndentFiles;
     BOOL	bIndentAll;
     UINT	Width;
     BOOL	bExtSeparately;
+    int	OutputFormat;   // CatalogFormat; always the last field: config file is stored as a raw struct
 } TFormatParam;
 
 enum FileType

@@ -9,6 +9,24 @@
 #include "IStringOperations.h"
 #include "ILineGenerator.h"
 
+struct TListLayout {
+    // Maximum length of file name column. Take into account indent length.
+    USHORT  FileNameColWidth = 0;
+
+    // Maximum length of file extension column. 
+    USHORT  FileExtColWidth = 0;
+
+    // Maximum length of size column. 
+    USHORT  SizeColWidth = 0;
+
+    // Total size of all files included in the list
+    DWORD64	TotalSize = 0;
+
+    // Number of files included in the list
+    DWORD   TotalFiles = 0;
+};
+
+
 /*****************************************************************************
     Class:       TextLineGenerator
 ------------------------------------------------------------------------------
@@ -30,37 +48,17 @@ private:
     // Proxy class for string operations
     IStringOperations<TChar, TString> *_pStringOperations;
     TString _SourceFolder;
-
-    // Maximum length of file name column. Take into account indent length.
-    USHORT _FileNameColWidth;
-
-    // Maximum length of file extension column.
-    USHORT _FileExtColWidth;
-
-    USHORT _SizeColWidth;
-
-    DWORD64 _TotalSize;
-
-    DWORD _TotalFiles;
-
+    TListLayout _Layout;
     USHORT _DirIndent = 0;
 
 public:
     TextLineGenerator(
         IStringOperations<TChar, TString> *pOps,
         const TString &SourceFolder,
-        USHORT FileNameColWidth,
-        USHORT FileExtColWidth,
-        USHORT SizeColWidth,
-        DWORD64 TotalSize,
-        DWORD TotalFiles)
+        TListLayout Layout)
         : _pStringOperations(pOps)
         , _SourceFolder(SourceFolder)
-        , _FileNameColWidth(FileNameColWidth)
-        , _FileExtColWidth(FileExtColWidth)
-        , _SizeColWidth(SizeColWidth)
-        , _TotalSize(TotalSize)
-        , _TotalFiles(TotalFiles)
+        , _Layout(Layout)
     {
     }
 
@@ -88,21 +86,21 @@ public:
 
         result += _pStringOperations->FILE_NAME_COLUMN;
 
-        InsertIndent(result, _FileNameColWidth + 4 - result.length());
+        InsertIndent(result, _Layout.FileNameColWidth + 4 - result.length());
 
         if (g_ViewParam.bFileName)
         {
             if (g_ViewParam.bExt && g_FormatParam.bExtSeparately)
             {
                 result += _pStringOperations->EXT_COLUMN;
-                InsertIndent(result, _FileExtColWidth);
+                InsertIndent(result, _Layout.FileExtColWidth);
             }
 
             if (g_ViewParam.bSize)
             {
                 result += _pStringOperations->SIZE_COLUMN;
                 // Column name has length 4, distance between columns 3 
-                InsertIndent(result, _SizeColWidth - 4 + 3);
+                InsertIndent(result, _Layout.SizeColWidth - 4 + 3);
             }
 
             if (g_ViewParam.bDate)
@@ -139,7 +137,7 @@ public:
             if (g_ViewParam.bDirSize)
             {
                 result += _pStringOperations->SIZE_COLUMN;
-                InsertIndent(result, _SizeColWidth - 4 + 3);
+                InsertIndent(result, _Layout.SizeColWidth - 4 + 3);
             }
 
             if (g_ViewParam.bDate)
@@ -180,20 +178,20 @@ public:
     {
         TString result;
 
-        InsertChar(result, '-', _FileNameColWidth);
+        InsertChar(result, '-', _Layout.FileNameColWidth);
         InsertIndent(result, 4);
 
         if ( g_ViewParam.bFileName )
         {
             if ( g_ViewParam.bExt && g_FormatParam.bExtSeparately )
             {
-                InsertChar(result, '-', _FileExtColWidth);
+                InsertChar(result, '-', _Layout.FileExtColWidth);
                 InsertIndent(result, 3);
             }
 
             if (g_ViewParam.bSize)
             {
-                InsertChar(result, '-', _SizeColWidth);
+                InsertChar(result, '-', _Layout.SizeColWidth);
                 InsertIndent(result, 3);
             }
 
@@ -231,7 +229,7 @@ public:
         {
             if (g_ViewParam.bDirSize)
             {
-                InsertChar(result, '-', _SizeColWidth);
+                InsertChar(result, '-', _Layout.SizeColWidth);
                 InsertIndent(result, 3);
             }
 
@@ -277,12 +275,12 @@ public:
         if (g_ViewParam.bFileName)
         {
             result += _pStringOperations->FOOTER_TOTAL_FILES;
-            result += _pStringOperations->ConvertIntToString(_TotalFiles);
+            result += _pStringOperations->ConvertIntToString(_Layout.TotalFiles);
 
             if (g_ViewParam.bSize)
             {
                 result += _pStringOperations->FOOTER_TOTAL_SIZE;
-                result += _pStringOperations->ConvertFileSizeToString(_TotalSize);
+                result += _pStringOperations->ConvertFileSizeToString(_Layout.TotalSize);
             }
 
             // don't include symbol '\r' in order to read 
@@ -319,17 +317,17 @@ private:
             if (g_ViewParam.bApplyToDirs)
             {
                 // make indent to get next column
-                InsertIndent(str, _FileNameColWidth + 4 - str.length());
+                InsertIndent(str, _Layout.FileNameColWidth + 4 - str.length());
 
                 if (g_ViewParam.bFileName && g_ViewParam.bExt && g_FormatParam.bExtSeparately)
                 {
-                    InsertIndent(str, _FileExtColWidth + 3);
+                    InsertIndent(str, _Layout.FileExtColWidth + 3);
                 }
 
                 // make empty indent, don't print size
                 if (g_ViewParam.bFileName && g_ViewParam.bSize && !g_ViewParam.bDirSize)
                 {
-                    InsertIndent(str, _SizeColWidth + 3);
+                    InsertIndent(str, _Layout.SizeColWidth + 3);
                 }
 
                 // print dir size
@@ -337,7 +335,7 @@ private:
                 {
                     auto intStr = _pStringOperations->ConvertFileSizeToString(pFileInfo->iSize);
                     size_t len = intStr.length();
-                    InsertIndent(str, _SizeColWidth - len);
+                    InsertIndent(str, _Layout.SizeColWidth - len);
                     str += intStr;
                     InsertIndent(str, 3);
                 }
@@ -401,7 +399,7 @@ private:
                 str += pFileInfo->pExt;
             }
 
-            InsertIndent(str, _FileNameColWidth + 4 - str.length());
+            InsertIndent(str, _Layout.FileNameColWidth + 4 - str.length());
 
             // print file extension separately
             if (g_ViewParam.bExt && pFileInfo->pExt && g_FormatParam.bExtSeparately)
@@ -412,7 +410,7 @@ private:
 
             if (g_ViewParam.bExt && g_FormatParam.bExtSeparately)
             {
-                InsertIndent(str, _FileExtColWidth + 3 - len);
+                InsertIndent(str, _Layout.FileExtColWidth + 3 - len);
             }
 
             // print file size
@@ -420,7 +418,7 @@ private:
             {
                 auto intStr = _pStringOperations->ConvertFileSizeToString(pFileInfo->iSize);
                 len = intStr.length();
-                InsertIndent(str, _SizeColWidth - len);
+                InsertIndent(str, _Layout.SizeColWidth - len);
                 str += intStr;
                 InsertIndent(str, 3);
             }
@@ -446,7 +444,7 @@ private:
     }
 
 
-    void InsertIndent(TString &str, size_t num)
+    void InsertIndent(TString& str, size_t num)
     {
         for (size_t i = 0; i < num; i++)
         {
@@ -481,11 +479,13 @@ private:
         if (g_ViewParam.bDate)
         {
             str += _pStringOperations->ConvertDateToString(FileTime);
+            InsertIndent(str, 2);
         }
 
         if (g_ViewParam.bTime)
         {
             str += _pStringOperations->ConvertTimeToString(FileTime);
+            InsertIndent(str, 2);
         }
     }
 
@@ -500,11 +500,13 @@ private:
         if (g_ViewParam.bDate)
         {
             str += _pStringOperations->ConvertDateToString(FileTime);
+            InsertIndent(str, 2);
         }
 
         if (g_ViewParam.bTime)
         {
             str += _pStringOperations->ConvertTimeToString(FileTime);
+            InsertIndent(str, 2);
         }
     }
 };

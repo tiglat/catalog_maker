@@ -127,6 +127,30 @@ INT_PTR CALLBACK ChildDialogProc(
         }
     };
 
+    // Indent options are meaningless for the delimited format, so they are disabled
+    auto updateFormatState = [hChildDlg]() {
+        const bool IsDelimited =
+            SendMessage(GetDlgItem(hChildDlg, IDC_RB_FORMAT_CSV), BM_GETCHECK, 0, 0) == BST_CHECKED;
+
+        const UINT Controls[] = {
+            IDC_CHK_FORMAT_FILES,
+            IDC_CHK_FORMAT_ALL,
+            IDC_ED_FORMAT_WIDTH
+        };
+
+        for (UINT Control : Controls)
+        {
+            if (IsDelimited)
+            {
+                DisableControl(hChildDlg, Control);
+            }
+            else
+            {
+                EnableControl(hChildDlg, Control);
+            }
+        }
+    };
+
     switch ( message )
     {
         case WM_INITDIALOG:
@@ -275,6 +299,12 @@ INT_PTR CALLBACK ChildDialogProc(
                     EnableControl(hChildDlg, IDC_ED_FILE_TYPES);
                     updateCreationDateTimeState();
                 }
+                break;
+
+            case IDC_RB_FORMAT_ALIGNED:
+            case IDC_RB_FORMAT_CSV:
+
+                updateFormatState();
                 break;
 
             }
@@ -525,6 +555,17 @@ void OnInitOptionDialog( HWND hDlg )
                 g_DlgDesc.hChildDlg[2], 
                 IDC_ED_FORMAT_WIDTH
                 );
+
+    CheckButton(
+        g_DlgDesc.hChildDlg[2],
+        g_FormatParam.OutputFormat == FORMAT_DELIMITED ? IDC_RB_FORMAT_CSV : IDC_RB_FORMAT_ALIGNED );
+
+    if ( g_FormatParam.OutputFormat == FORMAT_DELIMITED )
+    {
+        DisableControl( g_DlgDesc.hChildDlg[2], IDC_CHK_FORMAT_FILES );
+        DisableControl( g_DlgDesc.hChildDlg[2], IDC_CHK_FORMAT_ALL );
+        DisableControl( g_DlgDesc.hChildDlg[2], IDC_ED_FORMAT_WIDTH );
+    }
 
     char Width[10];
 
@@ -845,6 +886,11 @@ void GetOptionsFromWindow()
                 );
 
     rv = SendMessage( hItem, BM_GETCHECK, 0, 0 );
+
+    g_FormatParam.OutputFormat =
+        SendMessage( GetDlgItem( g_DlgDesc.hChildDlg[2], IDC_RB_FORMAT_CSV ), BM_GETCHECK, 0, 0 ) == BST_CHECKED
+            ? FORMAT_DELIMITED
+            : FORMAT_ALIGNED_TEXT;
 
     g_FormatParam.bExtSeparately = 
         rv == BST_CHECKED ? TRUE : FALSE;

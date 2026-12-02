@@ -13,6 +13,8 @@ const char* IStringOperations<char, std::string>::ATTR_COLUMN        = "Attr";
 
 const char* IStringOperations<char, std::string>::FOOTER_TOTAL_FILES = "\r\ntotal files ";
 const char* IStringOperations<char, std::string>::FOOTER_TOTAL_SIZE  = "    total size ";
+const char  IStringOperations<char, std::string>::CSV_DELIMITER   = '|';
+
 
 
 bool AnsiStringOperations::IsNotNullOrEmpty(const char* pStr)
@@ -76,7 +78,7 @@ std::string AnsiStringOperations::ConvertDateToString(SYSTEMTIME& DateTime)
     const USHORT BufLen = 13;
     char buf[BufLen];
 
-    snprintf(buf, BufLen, "%02d.%02d.%4d  ", DateTime.wDay, DateTime.wMonth, DateTime.wYear);
+    snprintf(buf, BufLen, "%02d.%02d.%4d", DateTime.wDay, DateTime.wMonth, DateTime.wYear);
     string rv(buf);
 
     return rv;
@@ -88,7 +90,7 @@ std::string AnsiStringOperations::ConvertTimeToString(SYSTEMTIME& DateTime)
     const USHORT BufLen = 11;
     char buf[BufLen];
 
-    snprintf(buf, BufLen, "%02d:%02d.%02d  ", DateTime.wHour, DateTime.wMinute, DateTime.wSecond);
+    snprintf(buf, BufLen, "%02d:%02d.%02d", DateTime.wHour, DateTime.wMinute, DateTime.wSecond);
     string rv(buf);
 
     return rv;

@@ -111,10 +111,12 @@ STYLE DS_SETFONT | DS_FIXEDSYS | WS_POPUP | WS_SYSMENU
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     CONTROL         "Indent for files",IDC_CHK_FORMAT_FILES,"Button",BS_AUTOCHECKBOX | BS_FLAT | WS_TABSTOP,10,10,62,10
-    CONTROL         "Indent for files and dirs",IDC_CHK_FORMAT_ALL,"Button",BS_AUTOCHECKBOX | BS_FLAT | WS_TABSTOP,10,25,88,10
-    LTEXT           "Indent size ",IDC_STATIC,10,40,38,8
-    EDITTEXT        IDC_ED_FORMAT_WIDTH,49,38,52,12,ES_AUTOHSCROLL | ES_NUMBER
-    CONTROL         "Print extensions separately",IDC_CHK_FORMAT_EXT,"Button",BS_AUTOCHECKBOX | BS_FLAT | WS_TABSTOP,10,55,99,10
+    CONTROL         "Indent for files and dirs",IDC_CHK_FORMAT_ALL,"Button",BS_AUTOCHECKBOX | BS_FLAT | WS_TABSTOP,10,20,88,10
+    LTEXT           "Indent size ",IDC_STATIC,10,32,38,8
+    EDITTEXT        IDC_ED_FORMAT_WIDTH,49,30,52,12,ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "Print extensions separately",IDC_CHK_FORMAT_EXT,"Button",BS_AUTOCHECKBOX | BS_FLAT | WS_TABSTOP,10,44,99,10
+    CONTROL         "Aligned readable text",IDC_RB_FORMAT_ALIGNED,"Button",BS_AUTORADIOBUTTON | BS_FLAT | WS_GROUP | WS_TABSTOP,10,55,85,10
+    CONTROL         "Compact separated by '|'",IDC_RB_FORMAT_CSV,"Button",BS_AUTORADIOBUTTON | BS_FLAT,10,66,105,10
 END
 
 IDD_ABOUTDLG DIALOGEX 0, 0, 136, 87
@@ -123,7 +125,7 @@ FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     LTEXT           "Catalog Maker plugin",IDC_STATIC,42,6,73,8
     LTEXT           "Copyright (C) 2002-2026",IDC_STATIC,42,18,84,8
-    LTEXT           "version 4.2.0",IDC_STATIC,42,30,84,8
+    LTEXT           "version 5.0.0",IDC_STATIC,42,30,84,8
     LTEXT           "by Konstantin Poliakov",IDC_STATIC,42,42,84,8
     LTEXT           "piligrim_pk@mail.ru",IDC_STATIC,42,54,75,8
     CONTROL         IDB_BITMAP1,IDC_STATIC,"Static",SS_BITMAP,6,6,32,30
@@ -237,6 +239,11 @@ BEGIN
 END
 
 IDD_VIEWDLG AFX_DIALOG_LAYOUT
+BEGIN
+    0
+END
+
+IDD_FORMATDLG AFX_DIALOG_LAYOUT
 BEGIN
     0
 END

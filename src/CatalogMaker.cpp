@@ -24,6 +24,7 @@
 #include "WideStringOperations.h"
 #include "FileList.h"
 #include "CatalogReader.h"
+#include "CatalogFileWriter.h"
 
 using namespace std;
 
@@ -36,6 +37,55 @@ typedef struct _TReaderDesc {
 
 TReaderDesc g_CatalogReaderDesc;
 
+
+/*****************************************************************************
+    Routine:     WriteCatalog
+------------------------------------------------------------------------------
+    Description:
+                Writes header, items and footer of the file list to the
+                catalog file. Common for ANSI and Unicode variants.
+                Throws CatalogFileException on I/O errors.
+
+    Arguments:
+                File - [in] target file writer
+                List - [in] file list to write
+
+    Return Value:
+                SUCCESS
+
+*****************************************************************************/
+
+template <typename TChar, typename TString>
+int WriteCatalog(CatalogFileWriter<TChar, TString>& File, FileList<TChar, TString>& List)
+{
+    File.Write(List.GetHeaderLine());
+
+    // some formats don't have a dividing line
+    const TString Divider = List.GetDividingLine();
+    if (!Divider.empty())
+    {
+        File.Write(Divider);
+    }
+
+    for (List.First(); !List.IsEnd(); List.Next())
+    {
+        // tell Total Commander what file we are processing
+        if constexpr (std::is_same_v<TChar, WCHAR>)
+        {
+            g_ProcessDataProcW(List.GetCurrentFileName(), (int)List.GetCurrentFileSize());
+        }
+        else
+        {
+            g_ProcessDataProc(List.GetCurrentFileName(), (int)List.GetCurrentFileSize());
+        }
+
+        File.Write(List.GetCurrentFileLine());
+    }
+
+    File.Write(List.GetFooterLine());
+
+    return SUCCESS;
+}
 
 /*****************************************************************************
     Routine:     GetPackerCaps
@@ -199,33 +249,16 @@ PackFiles(
             MB_YESNO | MB_ICONWARNING | MB_SYSTEMMODAL
         );
 
-        if (rv == IDCANCEL)
+        // the dialog has Yes and No buttons only, so IDCANCEL is never returned
+        if (rv == IDNO)
         {
-            return (SUCCESS);
+            return SUCCESS;
         }
     }
 
-    // ------- open file to write file list-----------------------
-
-    auto hCatalogFile = CreateFile(
-        PackedFile,					// file name
-        GENERIC_WRITE,				// access mode
-        0,							// share mode
-        NULL,						// SD
-        CREATE_ALWAYS,				// how to create
-        FILE_ATTRIBUTE_NORMAL,      // file attributes
-        NULL                        // handle to template file
-    );
-
-    if (hCatalogFile == INVALID_HANDLE_VALUE)
-    {
-        return (E_ECREATE);
-    }
-
-    // ------- create file list -----------------------
+    // ------- create file list and write it -----------------------
 
     SetCurrentDirectory(SrcPath);
-    int result = SUCCESS;
 
     try
     {
@@ -237,55 +270,18 @@ PackFiles(
 
         FileList<char, std::string> list(AddList, SrcPath, &ops, WildCardAsRegex);
 
-        DWORD BytesWritten = 0;
-        string s = list.GetHeaderLine();
-        auto rv = WriteFile(hCatalogFile, s.c_str(), (DWORD)s.length(), &BytesWritten, NULL);
-        if (rv == NULL)
-        {
-            CloseHandle(hCatalogFile);
-            return E_EWRITE;
-        }
+        CatalogFileWriter<char, std::string> File(PackedFile);
 
-        s = list.GetDividingLine();
-        rv = WriteFile(hCatalogFile, s.c_str(), (DWORD)s.length(), &BytesWritten, NULL);
-        if (rv == NULL)
-        {
-            CloseHandle(hCatalogFile);
-            return E_EWRITE;
-        }
-
-        for (list.First(); !list.IsEnd(); list.Next())
-        {
-            // tell Windows Comander what file we are proccessing
-            g_ProcessDataProc(list.GetCurrentFileName(), (int)list.GetCurrentFileSize());
-
-            string s = list.GetCurrentFileLine();
-            rv = WriteFile(hCatalogFile, s.c_str(), (DWORD)s.length(), &BytesWritten, NULL);
-            if (rv == NULL)
-            {
-                CloseHandle(hCatalogFile);
-                return E_EWRITE;
-            }
-
-        }
-
-        s = list.GetFooterLine();
-        rv = WriteFile(hCatalogFile, s.c_str(), (DWORD)s.length(), &BytesWritten, NULL);
-        if (rv == NULL)
-        {
-            CloseHandle(hCatalogFile);
-            return E_EWRITE;
-        }
-
+        return WriteCatalog(File, list);
+    }
+    catch (const CatalogFileException& e)
+    {
+        return e.GetErrorCode();
     }
     catch (...)
     {
-        result = E_EWRITE;
+        return E_EWRITE;
     }
-
-
-    CloseHandle(hCatalogFile);
-    return (result);
 }
 
 /*****************************************************************************
@@ -332,33 +328,16 @@ PackFilesW(
             MB_YESNO | MB_ICONWARNING | MB_SYSTEMMODAL
         );
 
-        if (rv == IDCANCEL)
+        // the dialog has Yes and No buttons only, so IDCANCEL is never returned
+        if (rv == IDNO)
         {
             return (SUCCESS);
         }
     }
 
-    // ------- open target file to write file list-----------------------
-
-    auto hCatalogFile = CreateFileW(
-        PackedFile,					// file name
-        GENERIC_WRITE,				// access mode
-        0,							// share mode
-        NULL,						// SD
-        CREATE_ALWAYS,				// how to create
-        FILE_ATTRIBUTE_NORMAL,      // file attributes
-        NULL                        // handle to template file
-    );
-
-    if (hCatalogFile == INVALID_HANDLE_VALUE)
-    {
-        return (E_ECREATE);
-    }
-
-    // ------- create file list -----------------------
+    // ------- create file list and write it -----------------------
 
     SetCurrentDirectoryW(SrcPath);
-    int result = SUCCESS;
 
     try
     {
@@ -366,67 +345,20 @@ PackFilesW(
         WideStringOperations ops;
 
         FileList<WCHAR, std::wstring> list(AddList, SrcPath, &ops, WildCardAsRegex);
-        
-        DWORD BytesWritten = 0;
 
-        // insert Byte Order Mark (BOM) for UTF-16 LE.
-        unsigned char bom[] = {0xFF, 0xFE};
+        // the file is created after the list is built; BOM for UTF-16 LE is written by the writer
+        CatalogFileWriter<WCHAR, std::wstring> File(PackedFile);
 
-        auto rv = WriteFile(hCatalogFile, bom, sizeof(bom), &BytesWritten, NULL);
-        if (rv == NULL)
-        {
-            CloseHandle(hCatalogFile);
-            return E_EWRITE;
-        }
-
-        wstring s = list.GetHeaderLine();
-        rv = WriteFile(hCatalogFile, s.c_str(), (DWORD)s.size() * sizeof(wchar_t), &BytesWritten, NULL);
-        if (rv == NULL)
-        {
-            CloseHandle(hCatalogFile);
-            return E_EWRITE;
-        }
-
-        s = list.GetDividingLine();
-        rv = WriteFile(hCatalogFile, s.c_str(), (DWORD)s.size() * sizeof(wchar_t), &BytesWritten, NULL);
-        if (rv == NULL)
-        {
-            CloseHandle(hCatalogFile);
-            return E_EWRITE;
-        }
-
-        for (list.First(); !list.IsEnd(); list.Next())
-        {
-            // tell Windows Comander what file we are proccessing
-            g_ProcessDataProcW(list.GetCurrentFileName(), (int)list.GetCurrentFileSize());
-
-            s = list.GetCurrentFileLine();
-
-            rv = WriteFile(hCatalogFile, s.c_str(), (DWORD)s.size() * sizeof(wchar_t), &BytesWritten, NULL);
-
-            if (rv == NULL)
-            {
-                CloseHandle(hCatalogFile);
-                return E_EWRITE;
-            }
-        }
-
-        s = list.GetFooterLine();
-        rv = WriteFile(hCatalogFile, s.c_str(), (DWORD)s.size() * sizeof(wchar_t), &BytesWritten, NULL);
-        if (rv == NULL)
-        {
-            CloseHandle(hCatalogFile);
-            return E_EWRITE;
-        }
-
+        return WriteCatalog(File, list);
+    }
+    catch (const CatalogFileException& e)
+    {
+        return e.GetErrorCode();
     }
     catch (...)
     {
-        result = E_EWRITE;
+        return E_EWRITE;
     }
-
-    CloseHandle(hCatalogFile);
-    return (result);
 }
 
 /*****************************************************************************

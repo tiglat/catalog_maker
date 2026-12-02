@@ -125,6 +125,13 @@ BOOL ReadConfigData()
         }
 
         fread( &g_FormatParam, sizeof(g_FormatParam), 1, OptionsFile );
+
+        // an old config file has no OutputFormat field, so validate the value
+        if ( g_FormatParam.OutputFormat != FORMAT_ALIGNED_TEXT &&
+             g_FormatParam.OutputFormat != FORMAT_DELIMITED )
+        {
+            g_FormatParam.OutputFormat = FORMAT_ALIGNED_TEXT;
+        }
         if( ferror( OptionsFile ) ) 
         {
             fclose( OptionsFile );

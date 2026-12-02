@@ -17,6 +17,11 @@ public:
     static const TChar* FOOTER_TOTAL_FILES;
     static const TChar* FOOTER_TOTAL_SIZE;
 
+    // Column delimiter of the delimiter-separated (CSV-like) output format.
+    // Never appears in Windows file names, so no escaping is needed.
+    static const TChar CSV_DELIMITER;
+
+
     virtual bool IsNotNullOrEmpty(const TChar* pStr) = 0;
     virtual size_t StrLen(const TChar* pStr) = 0;
     virtual TChar* StrChr(TChar* pStr, TChar ch) = 0;
