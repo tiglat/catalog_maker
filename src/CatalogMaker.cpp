@@ -25,6 +25,8 @@
 #include "FileList.h"
 #include "CatalogReader.h"
 #include "CatalogFileWriter.h"
+#include "TextLineGenerator.h"
+#include "CsvLineGenerator.h"
 
 using namespace std;
 
@@ -39,16 +41,59 @@ TReaderDesc g_CatalogReaderDesc;
 
 
 /*****************************************************************************
+    Routine:     CreateLineGenerator
+------------------------------------------------------------------------------
+    Description:
+                Factory function. Creates a line generator implementation
+                depending on the output format selected in the configuration.
+
+    Arguments:
+                pOps         - [in] string operations proxy (ANSI or Unicode)
+                SourceFolder - [in] source folder passed by TotalCommander
+                Layout       - [in] file list statistics used to layout columns
+
+    Return Value:
+                Line generator for the configured output format
+
+*****************************************************************************/
+
+template <typename TChar, typename TString>
+std::unique_ptr<ILineGenerator<FileListItem<TChar>, TChar, TString>>
+CreateLineGenerator(
+    IStringOperations<TChar, TString>* pOps,
+    const TString& SourceFolder,
+    const TListLayout& Layout)
+{
+    using TFile = FileListItem<TChar>;
+
+    if (g_FormatParam.OutputFormat == FORMAT_DELIMITED)
+    {
+        return std::make_unique<CsvLineGenerator<TFile, TChar, TString>>(
+            pOps,
+            SourceFolder);
+    }
+
+    return std::make_unique<TextLineGenerator<TFile, TChar, TString>>(
+        pOps,
+        SourceFolder,
+        Layout);
+}
+
+/*****************************************************************************
     Routine:     WriteCatalog
 ------------------------------------------------------------------------------
     Description:
                 Writes header, items and footer of the file list to the
                 catalog file. Common for ANSI and Unicode variants.
+                Text lines are produced by a line generator created via
+                CreateLineGenerator factory function.
                 Throws CatalogFileException on I/O errors.
 
     Arguments:
-                File - [in] target file writer
-                List - [in] file list to write
+                pFileName    - [in] target file name
+                List         - [in] file list to write
+                SourceFolder - [in] source folder passed by TotalCommander
+                pOps         - [in] string operations proxy (ANSI or Unicode)
 
     Return Value:
                 SUCCESS
@@ -56,14 +101,20 @@ TReaderDesc g_CatalogReaderDesc;
 *****************************************************************************/
 
 template <typename TChar, typename TString>
-int WriteCatalog(const TChar* pFileName, FileList<TChar, TString>& List)
+int WriteCatalog(
+    const TChar* pFileName,
+    FileList<TChar, TString>& List,
+    const TString& SourceFolder,
+    IStringOperations<TChar, TString>* pOps)
 {
     CatalogFileWriter<TChar, TString> File(pFileName);
 
-    File.Write(List.GetHeaderLine());
+    auto pLineGenerator = CreateLineGenerator<TChar, TString>(pOps, SourceFolder, List.GetLayout());
+
+    File.Write(pLineGenerator->GetHeaderLine());
 
     // some formats don't have a dividing line
-    const TString Divider = List.GetDividingLine();
+    const TString Divider = pLineGenerator->GetDividingLine();
     if (!Divider.empty())
     {
         File.Write(Divider);
@@ -81,10 +132,10 @@ int WriteCatalog(const TChar* pFileName, FileList<TChar, TString>& List)
             g_ProcessDataProc(List.GetCurrentFileName(), (int)List.GetCurrentFileSize());
         }
 
-        File.Write(List.GetCurrentFileLine());
+        File.Write(pLineGenerator->GetCurrentFileLine(List.GetCurrentRecord()));
     }
 
-    File.Write(List.GetFooterLine());
+    File.Write(pLineGenerator->GetFooterLine());
 
     return SUCCESS;
 }
@@ -226,21 +277,18 @@ void LoadConfigParams()
 template <typename TChar>
 BOOL ConfirmOverwrite(const TChar* pFileName)
 {
-    WIN32_FIND_DATAW FileInfo = {0};
-    std::wstring FileNameW;
+    HANDLE hFindFile;
 
     if constexpr (std::is_same_v<TChar, WCHAR>)
     {
-        FileNameW = pFileName;
+        WIN32_FIND_DATAW FileInfo = { 0 };
+        hFindFile = FindFirstFileW(pFileName, &FileInfo);
     }
     else
     {
-        WCHAR Buffer[PATH_LENGTH * 2] = {0};
-        MultiByteToWideChar(CP_ACP, 0, pFileName, -1, Buffer, PATH_LENGTH * 2);
-        FileNameW = Buffer;
+        WIN32_FIND_DATA FileInfo = { 0 };
+        hFindFile = FindFirstFile(pFileName, &FileInfo);
     }
-
-    auto hFindFile = FindFirstFileW(FileNameW.c_str(), &FileInfo);
 
     // if file is not exist there is nothing to confirm
     if (hFindFile == INVALID_HANDLE_VALUE)
@@ -307,7 +355,7 @@ PackFiles(
 
         FileList<char, std::string> list(AddList, SrcPath, &ops, WildCardAsRegex);
 
-        return WriteCatalog(PackedFile, list);
+        return WriteCatalog(PackedFile, list, std::string(SrcPath), &ops);
     }
     catch (const CatalogFileException& e)
     {
@@ -362,7 +410,7 @@ PackFilesW(
 
         FileList<WCHAR, std::wstring> list(AddList, SrcPath, &ops, WildCardAsRegex);
 
-        return WriteCatalog(PackedFile, list);
+        return WriteCatalog(PackedFile, list, std::wstring(SrcPath), &ops);
     }
     catch (const CatalogFileException& e)
     {

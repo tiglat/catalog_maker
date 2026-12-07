@@ -11,8 +11,6 @@
 #include "GlobalVars.h"
 #include "IStringOperations.h"
 #include "ILineGenerator.h"
-#include "TextLineGenerator.h"
-#include "CsvLineGenerator.h"
 
 template <typename TChar>
 struct FileListItem
@@ -54,8 +52,6 @@ private:
     typename std::list<TFilePtr>::iterator  _Cursor;
 
     TListLayout _Layout;
-
-    std::unique_ptr<ILineGenerator<TFile, TChar, TString>> _pLineGenerator;
 
     // Maximum size of file or dir found in the list. Used to calc width of size field
     DWORD64 _MaxSize = 0;
@@ -124,20 +120,6 @@ public:
 
         _Layout.SizeColWidth = static_cast<USHORT>(_pStringOperations->ConvertFileSizeToString(_MaxSize).length());
 
-        if (g_FormatParam.OutputFormat == FORMAT_DELIMITED)
-        {
-            _pLineGenerator = std::make_unique<CsvLineGenerator<TFile, TChar, TString>>(
-                _pStringOperations,
-                _pSourceFolder);
-        }
-        else
-        {
-            _pLineGenerator = std::make_unique<TextLineGenerator<TFile, TChar, TString>>(
-                _pStringOperations,
-                _pSourceFolder,
-                _Layout);
-        }
-
         //auto start = std::chrono::high_resolution_clock::now();
         if (!g_SortParam.bUnsorted)
         {
@@ -180,24 +162,9 @@ public:
         return (*_Cursor)->iSize;
     }
 
-    TString GetCurrentFileLine()
+    const TListLayout& GetLayout() const
     {
-        return _pLineGenerator->GetCurrentFileLine(GetCurrentRecord());
-    }
-
-    TString GetHeaderLine()
-    {
-        return _pLineGenerator->GetHeaderLine();
-    }
-
-    TString GetDividingLine()
-    {
-        return _pLineGenerator->GetDividingLine();
-    }
-
-    TString GetFooterLine()
-    {
-        return _pLineGenerator->GetFooterLine();
+        return _Layout;
     }
 
 
