@@ -207,6 +207,61 @@ void LoadConfigParams()
 }
 
 /*****************************************************************************
+    Routine:     ConfirmOverwrite
+------------------------------------------------------------------------------
+    Description:
+                Checks if the target file already exists. If it does, asks
+                the user whether to overwrite it. Common for ANSI and Unicode
+                variants of PackFiles.
+
+    Arguments:
+                pFileName - [in] name of the target file (ANSI or Unicode)
+
+    Return Value:
+                TRUE  - the file does not exist or the user agreed to overwrite
+                FALSE - the user refused to overwrite the existing file
+
+*****************************************************************************/
+
+template <typename TChar>
+BOOL ConfirmOverwrite(const TChar* pFileName)
+{
+    WIN32_FIND_DATAW FileInfo = {0};
+    std::wstring FileNameW;
+
+    if constexpr (std::is_same_v<TChar, WCHAR>)
+    {
+        FileNameW = pFileName;
+    }
+    else
+    {
+        WCHAR Buffer[PATH_LENGTH * 2] = {0};
+        MultiByteToWideChar(CP_ACP, 0, pFileName, -1, Buffer, PATH_LENGTH * 2);
+        FileNameW = Buffer;
+    }
+
+    auto hFindFile = FindFirstFileW(FileNameW.c_str(), &FileInfo);
+
+    // if file is not exist there is nothing to confirm
+    if (hFindFile == INVALID_HANDLE_VALUE)
+    {
+        return TRUE;
+    }
+
+    FindClose(hFindFile);
+
+    auto rv = MessageBox(
+        NULL,
+        "The file is already exist. Overwrite it?",
+        "Warning",
+        MB_YESNO | MB_ICONWARNING | MB_SYSTEMMODAL
+    );
+
+    // the dialog has Yes and No buttons only, so IDCANCEL is never returned
+    return rv != IDNO;
+}
+
+/*****************************************************************************
     Routine:     PackFiles
 ------------------------------------------------------------------------------
     Description:
@@ -229,33 +284,13 @@ PackFiles(
     int Flags
 )
 {
-    WIN32_FIND_DATA FileInfo;
-
     setlocale(LC_ALL, "[lang]");
 
     LoadConfigParams();
 
-    // ------- check if the file is exist -----------------------
-
-    auto hFindFile = FindFirstFile(PackedFile, &FileInfo);
-
-    // if file is exist
-    if (hFindFile != INVALID_HANDLE_VALUE)
+    if (!ConfirmOverwrite(PackedFile))
     {
-        FindClose(hFindFile);
-
-        auto rv = MessageBox(
-            NULL,
-            "The file is already exist. Overwrite it?",
-            "Warning",
-            MB_YESNO | MB_ICONWARNING | MB_SYSTEMMODAL
-        );
-
-        // the dialog has Yes and No buttons only, so IDCANCEL is never returned
-        if (rv == IDNO)
-        {
-            return SUCCESS;
-        }
+        return SUCCESS;
     }
 
     // ------- create file list and write it -----------------------
@@ -311,28 +346,9 @@ PackFilesW(
 
     LoadConfigParams();
 
-    // ------- check if the target file is exist -----------------------
-
-    WIN32_FIND_DATAW FileInfo = {0};
-    auto hFindFile = FindFirstFileW(PackedFile, &FileInfo);
-
-    // if file is exist
-    if (hFindFile != INVALID_HANDLE_VALUE)
+    if (!ConfirmOverwrite(PackedFile))
     {
-        FindClose(hFindFile);
-
-        auto rv = MessageBox(
-            NULL,
-            "The file is already exist. Overwrite it?",
-            "Warning",
-            MB_YESNO | MB_ICONWARNING | MB_SYSTEMMODAL
-        );
-
-        // the dialog has Yes and No buttons only, so IDCANCEL is never returned
-        if (rv == IDNO)
-        {
-            return (SUCCESS);
-        }
+        return SUCCESS;
     }
 
     // ------- create file list and write it -----------------------
