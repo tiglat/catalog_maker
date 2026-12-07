@@ -88,22 +88,22 @@ public:
         return TString();
     }
 
-    TString GetCurrentFileLine(const TFile *pFileInfo) override
+    TString GetCurrentFileLine(const TFile& FileInfo) override
     {
         TString result;
-        const bool IsDir = (pFileInfo->iType == FTYPE_DIRECTORY);
+        const bool IsDir = (FileInfo.iType == FTYPE_DIRECTORY);
 
         // dates, attributes and dir size are printed for dirs only if "apply to dirs" is on
         const bool PrintMeta = !IsDir || g_ViewParam.bApplyToDirs;
 
-        AddField(result, GetName(pFileInfo, IsDir));
+        AddField(result, GetName(FileInfo, IsDir));
 
         if (HasExtColumn())
         {
             TString Ext;
-            if (!IsDir && pFileInfo->pExt != nullptr)
+            if (!IsDir && FileInfo.pExt != nullptr)
             {
-                Ext = pFileInfo->pExt;
+                Ext = FileInfo.pExt;
             }
             AddField(result, Ext);
         }
@@ -113,24 +113,24 @@ public:
             TString Size;
             if (!IsDir || g_ViewParam.bDirSize)
             {
-                Size = _pOps->ConvertFileSizeToString(pFileInfo->iSize);
+                Size = _pOps->ConvertFileSizeToString(FileInfo.iSize);
             }
             AddField(result, Size);
         }
 
         if (g_ViewParam.bDate || g_ViewParam.bTime)
         {
-            AddDateTime(result, pFileInfo->DateTime, PrintMeta);
+            AddDateTime(result, FileInfo.DateTime, PrintMeta);
         }
 
         if (g_ViewParam.bCreationDateTime && (g_ViewParam.bDate || g_ViewParam.bTime))
         {
-            AddDateTime(result, pFileInfo->CreationDateTime, PrintMeta);
+            AddDateTime(result, FileInfo.CreationDateTime, PrintMeta);
         }
 
         if (g_ViewParam.bAttr)
         {
-            AddField(result, GetAttrString(pFileInfo, PrintMeta));
+            AddField(result, GetAttrString(FileInfo, PrintMeta));
         }
 
         result += _pOps->GetEndLineChars();
@@ -161,7 +161,7 @@ private:
         Line += Value;
     }
 
-    TString GetName(const TFile *pFileInfo, bool IsDir)
+    TString GetName(const TFile& FileInfo, bool IsDir)
     {
         TString name;
 
@@ -172,9 +172,9 @@ private:
                 name += _SourceFolder;
             }
 
-            if (pFileInfo->pPath != nullptr)
+            if (FileInfo.pPath != nullptr)
             {
-                name += pFileInfo->pPath;
+                name += FileInfo.pPath;
             }
 
             return name;
@@ -184,37 +184,37 @@ private:
         {
             name += _SourceFolder;
 
-            if (pFileInfo->pPath != nullptr)
+            if (FileInfo.pPath != nullptr)
             {
-                name += pFileInfo->pPath;
+                name += FileInfo.pPath;
                 name += '\\';
             }
         }
 
-        if (pFileInfo->pName != nullptr)
+        if (FileInfo.pName != nullptr)
         {
-            name += pFileInfo->pName;
+            name += FileInfo.pName;
         }
 
-        if (g_ViewParam.bExt && pFileInfo->pExt != nullptr && !g_FormatParam.bExtSeparately)
+        if (g_ViewParam.bExt && FileInfo.pExt != nullptr && !g_FormatParam.bExtSeparately)
         {
             name += '.';
-            name += pFileInfo->pExt;
+            name += FileInfo.pExt;
         }
 
         return name;
     }
 
-    TString GetAttrString(const TFile *pFileInfo, bool Print)
+    TString GetAttrString(const TFile& FileInfo, bool Print)
     {
         TString Attr;
 
         if (Print)
         {
-            Attr += (pFileInfo->Attr & FILE_ATTRIBUTE_READONLY) ? 'r' : '-';
-            Attr += (pFileInfo->Attr & FILE_ATTRIBUTE_ARCHIVE)  ? 'a' : '-';
-            Attr += (pFileInfo->Attr & FILE_ATTRIBUTE_HIDDEN)   ? 'h' : '-';
-            Attr += (pFileInfo->Attr & FILE_ATTRIBUTE_SYSTEM)   ? 's' : '-';
+            Attr += (FileInfo.Attr & FILE_ATTRIBUTE_READONLY) ? 'r' : '-';
+            Attr += (FileInfo.Attr & FILE_ATTRIBUTE_ARCHIVE)  ? 'a' : '-';
+            Attr += (FileInfo.Attr & FILE_ATTRIBUTE_HIDDEN)   ? 'h' : '-';
+            Attr += (FileInfo.Attr & FILE_ATTRIBUTE_SYSTEM)   ? 's' : '-';
         }
 
         return Attr;

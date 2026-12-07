@@ -25,5 +25,5 @@ public:
     virtual TString GetHeaderLine() = 0;
     virtual TString GetDividingLine() = 0;
     virtual TString GetFooterLine() = 0;
-    virtual TString GetCurrentFileLine(const TFile* pFileInfo) = 0;
+    virtual TString GetCurrentFileLine(const TFile& FileInfo) = 0;
 };

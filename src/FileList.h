@@ -165,12 +165,9 @@ public:
         return _Cursor == _List.end();
     }
 
-    // Non-owning pointer to the current list item. The item is owned by _List.
-    // Valid while FileList is alive. Returns nullptr if the cursor is at the end.
-    // Does not move the cursor, so there is no copying of the item data.
-    const TFile* GetCurrentRecord() const
+    const TFile& GetCurrentRecord() const
     {
-        return _Cursor == _List.end() ? nullptr : _Cursor->get();
+        return **_Cursor;
     }
 
     TChar* GetCurrentFileName()

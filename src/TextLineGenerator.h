@@ -62,17 +62,17 @@ public:
     {
     }
 
-    TString GetCurrentFileLine(const TFile* pFileInfo) override
+    TString GetCurrentFileLine(const TFile& FileInfo) override
     {
         TString result;
 
-        if (pFileInfo->iType == TYPE_DIRECTORY)
+        if (FileInfo.iType == TYPE_DIRECTORY)
         {
-            GetDirLine(result, pFileInfo);
+            GetDirLine(result, FileInfo);
         }
         else
         {
-            GetFileLine(result, pFileInfo);
+            GetFileLine(result, FileInfo);
         }
 
         result += _pStringOperations->GetEndLineChars();
@@ -294,13 +294,13 @@ public:
 private:
 
 
-    void GetDirLine(TString &str, const TFile* pFileInfo)
+    void GetDirLine(TString &str, const TFile& FileInfo)
     {
         if (g_ViewParam.bDirName)
         {
             if (g_FormatParam.bIndentAll)
             {
-                _DirIndent = _pStringOperations->StrNChr(pFileInfo->pPath, '\\') - 1;
+                _DirIndent = _pStringOperations->StrNChr(FileInfo.pPath, '\\') - 1;
                 _DirIndent = (_DirIndent) * g_FormatParam.Width;
             }
 
@@ -312,7 +312,7 @@ private:
                 str += _SourceFolder;
             }
 
-            str += pFileInfo->pPath;
+            str += FileInfo.pPath;
 
             if (g_ViewParam.bApplyToDirs)
             {
@@ -333,7 +333,7 @@ private:
                 // print dir size
                 if (g_ViewParam.bDirSize)
                 {
-                    auto intStr = _pStringOperations->ConvertFileSizeToString(pFileInfo->iSize);
+                    auto intStr = _pStringOperations->ConvertFileSizeToString(FileInfo.iSize);
                     size_t len = intStr.length();
                     InsertIndent(str, _Layout.SizeColWidth - len);
                     str += intStr;
@@ -343,25 +343,25 @@ private:
                 // print file date and time
                 if (g_ViewParam.bDate || g_ViewParam.bTime)
                 {
-                    InsertDateTime(str, pFileInfo);
+                    InsertDateTime(str, FileInfo);
                 }
 
                 // print file creation date
                 if (g_ViewParam.bCreationDateTime && (g_ViewParam.bDate || g_ViewParam.bTime))
                 {
-                    InsertCreationDateTime(str, pFileInfo);
+                    InsertCreationDateTime(str, FileInfo);
                 }
 
                 // print file attributes
                 if (g_ViewParam.bAttr)
                 {
-                    InsertAttributeChars(str, pFileInfo);
+                    InsertAttributeChars(str, FileInfo);
                 }
             }
         }
     }
 
-    void GetFileLine(TString &str, const TFile* pFileInfo)
+    void GetFileLine(TString &str, const TFile& FileInfo)
     {
         size_t len = 0;
 
@@ -369,7 +369,7 @@ private:
         {
             if (g_FormatParam.bIndentAll || g_FormatParam.bIndentFiles)
             {
-                if (pFileInfo->pPath != nullptr)
+                if (FileInfo.pPath != nullptr)
                 {
                     InsertIndent(str, _DirIndent + g_FormatParam.Width);
                 }
@@ -379,33 +379,33 @@ private:
             if (g_ViewParam.bFullName)
             {
                 str += _SourceFolder;
-                if (pFileInfo->pPath != nullptr)
+                if (FileInfo.pPath != nullptr)
                 {
-                    str += pFileInfo->pPath;
+                    str += FileInfo.pPath;
                     str += '\\';
                 }
             }
 
             // print file name
-            if (pFileInfo->pName != nullptr)
+            if (FileInfo.pName != nullptr)
             {
-                str += pFileInfo->pName;
+                str += FileInfo.pName;
             }
 
             // print file extension with file name
-            if (g_ViewParam.bExt && pFileInfo->pExt && !g_FormatParam.bExtSeparately)
+            if (g_ViewParam.bExt && FileInfo.pExt && !g_FormatParam.bExtSeparately)
             {
                 str += '.';
-                str += pFileInfo->pExt;
+                str += FileInfo.pExt;
             }
 
             InsertIndent(str, _Layout.FileNameColWidth + 4 - str.length());
 
             // print file extension separately
-            if (g_ViewParam.bExt && pFileInfo->pExt && g_FormatParam.bExtSeparately)
+            if (g_ViewParam.bExt && FileInfo.pExt && g_FormatParam.bExtSeparately)
             {
-                str += pFileInfo->pExt;
-                len = _pStringOperations->StrLen(pFileInfo->pExt);
+                str += FileInfo.pExt;
+                len = _pStringOperations->StrLen(FileInfo.pExt);
             }
 
             if (g_ViewParam.bExt && g_FormatParam.bExtSeparately)
@@ -416,7 +416,7 @@ private:
             // print file size
             if (g_ViewParam.bSize)
             {
-                auto intStr = _pStringOperations->ConvertFileSizeToString(pFileInfo->iSize);
+                auto intStr = _pStringOperations->ConvertFileSizeToString(FileInfo.iSize);
                 len = intStr.length();
                 InsertIndent(str, _Layout.SizeColWidth - len);
                 str += intStr;
@@ -426,19 +426,19 @@ private:
             // print file date and time
             if (g_ViewParam.bDate || g_ViewParam.bTime)
             {
-                InsertDateTime(str, pFileInfo);
+                InsertDateTime(str, FileInfo);
             }
 
             // print file creation date and time
             if (g_ViewParam.bCreationDateTime && (g_ViewParam.bDate || g_ViewParam.bTime))
             {
-                InsertCreationDateTime(str, pFileInfo);
+                InsertCreationDateTime(str, FileInfo);
             }
 
             // print file attributes
             if (g_ViewParam.bAttr)
             {
-                InsertAttributeChars(str, pFileInfo);
+                InsertAttributeChars(str, FileInfo);
             }
         }
     }
@@ -460,20 +460,20 @@ private:
         }
     }
 
-    void InsertAttributeChars(TString& str, const TFile* pFileItem)
+    void InsertAttributeChars(TString& str, const TFile& FileInfo)
     {
-        str += (pFileItem->Attr & FILE_ATTRIBUTE_READONLY) ? 'r' : '-';
-        str += (pFileItem->Attr & FILE_ATTRIBUTE_ARCHIVE)  ? 'a' : '-';
-        str += (pFileItem->Attr & FILE_ATTRIBUTE_HIDDEN)   ? 'h' : '-';
-        str += (pFileItem->Attr & FILE_ATTRIBUTE_SYSTEM)   ? 's' : '-';
+        str += (FileInfo.Attr & FILE_ATTRIBUTE_READONLY) ? 'r' : '-';
+        str += (FileInfo.Attr & FILE_ATTRIBUTE_ARCHIVE)  ? 'a' : '-';
+        str += (FileInfo.Attr & FILE_ATTRIBUTE_HIDDEN)   ? 'h' : '-';
+        str += (FileInfo.Attr & FILE_ATTRIBUTE_SYSTEM)   ? 's' : '-';
     }
 
-    void InsertDateTime(TString& str, const TFile* pFileItem)
+    void InsertDateTime(TString& str, const TFile& FileInfo)
     {
         SYSTEMTIME FileTime;
         FILETIME LocalFileTime;
 
-        FileTimeToLocalFileTime(&pFileItem->DateTime, &LocalFileTime);
+        FileTimeToLocalFileTime(&FileInfo.DateTime, &LocalFileTime);
         FileTimeToSystemTime(&LocalFileTime, &FileTime);
 
         if (g_ViewParam.bDate)
@@ -489,12 +489,12 @@ private:
         }
     }
 
-    void InsertCreationDateTime(TString& str, const TFile* pFileItem)
+    void InsertCreationDateTime(TString& str, const TFile& FileInfo)
     {
         SYSTEMTIME FileTime;
         FILETIME LocalFileTime;
 
-        FileTimeToLocalFileTime(&pFileItem->CreationDateTime, &LocalFileTime);
+        FileTimeToLocalFileTime(&FileInfo.CreationDateTime, &LocalFileTime);
         FileTimeToSystemTime(&LocalFileTime, &FileTime);
 
         if (g_ViewParam.bDate)

@@ -56,8 +56,10 @@ TReaderDesc g_CatalogReaderDesc;
 *****************************************************************************/
 
 template <typename TChar, typename TString>
-int WriteCatalog(CatalogFileWriter<TChar, TString>& File, FileList<TChar, TString>& List)
+int WriteCatalog(const TChar* pFileName, FileList<TChar, TString>& List)
 {
+    CatalogFileWriter<TChar, TString> File(pFileName);
+
     File.Write(List.GetHeaderLine());
 
     // some formats don't have a dividing line
@@ -270,9 +272,7 @@ PackFiles(
 
         FileList<char, std::string> list(AddList, SrcPath, &ops, WildCardAsRegex);
 
-        CatalogFileWriter<char, std::string> File(PackedFile);
-
-        return WriteCatalog(File, list);
+        return WriteCatalog(PackedFile, list);
     }
     catch (const CatalogFileException& e)
     {
@@ -346,10 +346,7 @@ PackFilesW(
 
         FileList<WCHAR, std::wstring> list(AddList, SrcPath, &ops, WildCardAsRegex);
 
-        // the file is created after the list is built; BOM for UTF-16 LE is written by the writer
-        CatalogFileWriter<WCHAR, std::wstring> File(PackedFile);
-
-        return WriteCatalog(File, list);
+        return WriteCatalog(PackedFile, list);
     }
     catch (const CatalogFileException& e)
     {
