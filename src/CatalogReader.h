@@ -5,6 +5,7 @@
 #include "windows.h"
 
 #include "GlobalVars.h"
+#include "SupportFunc.h"
 #include "IStringOperations.h"
 
 template <typename TChar, typename TString>
@@ -188,16 +189,16 @@ public:
         // if file is directory copy its name 
         if (FileInfo.Attr & 0x10)
         {
-            _pStringOperations->StrCpy(FullFileName, _DirectoryShortName);
+            _pStringOperations->StrNCpy(FullFileName, _DirectoryShortName, MAX_PATH);
         }
         else
         {
             // if file is file :)  build full name for that file
-            _pStringOperations->StrCpy(FullFileName, _DirectoryShortName);
+            _pStringOperations->StrNCpy(FullFileName, _DirectoryShortName, MAX_PATH);
             USHORT len = static_cast<USHORT>(_pStringOperations->StrLen(FullFileName));
 
             // get short file name
-            TChar* pstr = _pStringOperations->StrRChr(FileInfo.Name, '\\');
+            TChar* pstr = const_cast<TChar*>(_pStringOperations->StrRChr(FileInfo.Name, '\\'));
             if (pstr)
             {
                 _pStringOperations->StrNCat(FullFileName, ++pstr, MaxFileNameLen-len);
@@ -314,7 +315,7 @@ private:
         TChar* pstr;
 
         // Check if dir name is full
-        pstr = _pStringOperations->StrChr(FileInfo.Name, ':');
+        pstr = const_cast<TChar*>(_pStringOperations->StrChr(FileInfo.Name, ':'));
 
         // If it is full, then extract the short dir name
         if (pstr)
@@ -322,7 +323,7 @@ private:
             // if file name is full then we need to cut root dir
             USHORT len = (USHORT)_pStringOperations->StrLen(FileInfo.Name);
             FileInfo.Name[len - 1] = 0;
-            pstr = _pStringOperations->StrRChr(FileInfo.Name, '\\');
+            pstr = const_cast<TChar*>(_pStringOperations->StrRChr(FileInfo.Name, '\\'));
             FileInfo.Name[len - 1] = '\\';
 
             if (pstr)
@@ -432,7 +433,7 @@ private:
             {
                 if (_ListInfo[col].StartIdx)
                 {
-                    pColEnd = _pStringOperations->StrChr(&pStr[_ListInfo[col].StartIdx - 1], ' ');
+                    pColEnd = const_cast<TChar*>(_pStringOperations->StrChr(&pStr[_ListInfo[col].StartIdx - 1], ' '));
                     if (pColEnd == nullptr) return false;
                     _ListInfo[col].Width = static_cast<USHORT>(pColEnd - &pStr[_ListInfo[col].StartIdx - 1]);
                 }
@@ -519,7 +520,7 @@ private:
             len = PATH_LENGTH;
         }
 
-        DelSpacesAroundStr(FileInfo.Name, pStr, len);
+        DelSpacesAroundStr<TChar>(FileInfo.Name, pStr, len);
 
         if (FileInfo.Name[_pStringOperations->StrLen(FileInfo.Name) - 1] == '\\')
         {
@@ -562,7 +563,7 @@ private:
             len = Width;
         }
 
-        DelSpacesAroundStr(pExt, pStr, len);
+        DelSpacesAroundStr<TChar>(pExt, pStr, len);
 
         // if file extension is not empty
         if (_pStringOperations->StrLen(pExt))
@@ -601,7 +602,7 @@ private:
             return;
         }
 
-        DelSpacesAroundStr(Source, pStr, Width);
+        DelSpacesAroundStr<TChar>(Source, pStr, Width);
 
         if (!IsFileSize(Source))
         {
@@ -793,46 +794,6 @@ private:
 
         FileInfo.Attr |= Result;
         return;
-    }
-
-    /*****************************************************************************
-        Routine:     DelSpacesAroundStr
-    ------------------------------------------------------------------------------
-        Description:
-                    Removes spaces in the beginning and end of string
-
-        Arguments:
-                    pStr - pointer to string
-
-        Return Value:
-
-    *****************************************************************************/
-
-    void DelSpacesAroundStr(TChar* pResultStr, TChar* pStr, USHORT Len)
-    {
-        USHORT i = Len;
-        USHORT StrLen;
-
-        // count postfix spaces
-        while ((pStr[i - 1] == 32 || pStr[i - 1] == 0x0D) && i > 0)
-        {
-            i--;
-        }
-
-        StrLen = i;
-        i = 0;
-
-        // count prefix spaces
-        while (pStr[i] == 32 && i < StrLen)
-        {
-            i++;
-        }
-
-        StrLen -= i;
-
-        // get substring between spaces
-        memcpy(pResultStr, &pStr[i], StrLen * sizeof(TChar));
-        pResultStr[StrLen] = 0;
     }
 
     /*****************************************************************************

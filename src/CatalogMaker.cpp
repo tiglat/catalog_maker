@@ -63,11 +63,12 @@ std::unique_ptr<ILineGenerator<FileListItem<TChar>, TChar, TString>>
 CreateLineGenerator(
     IStringOperations<TChar, TString>* pOps,
     const TString& SourceFolder,
-    const TListLayout& Layout)
+    const TListLayout& Layout,
+    bool Delimited )
 {
     using TFile = FileListItem<TChar>;
 
-    if (g_FormatParam.OutputFormat == FORMAT_DELIMITED)
+    if (Delimited)
     {
         return std::make_unique<CsvLineGenerator<TFile, TChar, TString>>(
             pOps,
@@ -110,7 +111,7 @@ int WriteCatalog(
 {
     CatalogFileWriter<TChar, TString> File(pFileName);
 
-    auto pLineGenerator = CreateLineGenerator<TChar, TString>(pOps, SourceFolder, List.GetLayout());
+    auto pLineGenerator = CreateLineGenerator<TChar, TString>(pOps, SourceFolder, List.GetLayout(), g_FormatParam.OutputFormat == CatalogFormat::FORMAT_DELIMITED);
 
     File.Write(pLineGenerator->GetHeaderLine());
 
@@ -155,7 +156,7 @@ int WriteCatalog(
 *****************************************************************************/
 
 WCX_API int STDCALL
-    GetPackerCaps ()
+GetPackerCaps ()
 {
     int 
         Options =
@@ -792,7 +793,7 @@ ReadHeaderExW(
             HeaderDataEx->UnpSize = HeaderData.UnpSize;
             HeaderDataEx->UnpSizeHigh = HeaderData.UnpSizeHigh;
             HeaderDataEx->FileTime = HeaderData.FileTime;
-            MultiByteToWideChar(CP_ACP, 0, HeaderData.FileName, -1, HeaderDataEx->FileName, sizeof(HeaderDataEx->FileName));
+            MultiByteToWideChar(CP_ACP, 0, HeaderData.FileName, -1, HeaderDataEx->FileName, (int)wcslen(HeaderDataEx->FileName));
         }
 
         return rc;
@@ -1105,7 +1106,6 @@ WCX_API void STDCALL
         HINSTANCE DllInstance
         )
 {
-    INT_PTR	nResult;
     g_hinst = DllInstance;
     
     // SetupConfigFileName() is called to support old versions of TotalCmd < 5.51
@@ -1114,7 +1114,7 @@ WCX_API void STDCALL
     if ( !SetupConfigFileName() )
         MessageBox(	NULL, "Impossible to write options on your hard disk. Wrong path to configuration file.", "Warning", MB_OK );
     else
-        nResult = DialogBox(
+        DialogBox(
                 DllInstance, 
                 MAKEINTRESOURCE( IDD_OPTIONSDLG ), 
                 Parent, 

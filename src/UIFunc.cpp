@@ -216,6 +216,8 @@ INT_PTR CALLBACK ChildDialogProc(
                     EnableControl(hChildDlg, IDC_CHK_APPLY_TO_DIRS);
                 }
 
+                break;
+
             case IDC_CHK_APPLY_TO_DIRS:
 
                 hItem = GetDlgItem(hChildDlg, IDC_CHK_FILE_NAME);
@@ -250,6 +252,8 @@ INT_PTR CALLBACK ChildDialogProc(
                 { 
                     DisableControl(hChildDlg, IDC_CHECK_DIR_SIZE);
                 }
+
+                break;
 
             case IDC_CHK_DATE:
             case IDC_CHK_TIME:
@@ -503,7 +507,7 @@ void OnInitOptionDialog( HWND hDlg )
                 IDC_ED_FILE_TYPES
                 );
 
-    DelSpacesAroundStr( 
+    DelSpacesAroundStr<char>( 
         g_ViewParam.sFileTypes, 
         g_ViewParam.sFileTypes,
         (USHORT)strlen(g_ViewParam.sFileTypes) 
@@ -558,9 +562,9 @@ void OnInitOptionDialog( HWND hDlg )
 
     CheckButton(
         g_DlgDesc.hChildDlg[2],
-        g_FormatParam.OutputFormat == FORMAT_DELIMITED ? IDC_RB_FORMAT_CSV : IDC_RB_FORMAT_ALIGNED );
+        g_FormatParam.OutputFormat == CatalogFormat::FORMAT_DELIMITED ? IDC_RB_FORMAT_CSV : IDC_RB_FORMAT_ALIGNED );
 
-    if ( g_FormatParam.OutputFormat == FORMAT_DELIMITED )
+    if ( g_FormatParam.OutputFormat == CatalogFormat::FORMAT_DELIMITED )
     {
         DisableControl( g_DlgDesc.hChildDlg[2], IDC_CHK_FORMAT_FILES );
         DisableControl( g_DlgDesc.hChildDlg[2], IDC_CHK_FORMAT_ALL );
@@ -742,7 +746,7 @@ void GetOptionsFromWindow()
         (LPARAM)g_ViewParam.sFileTypes
         );
 
-    DelSpacesAroundStr( 
+    DelSpacesAroundStr<char>( 
         g_ViewParam.sFileTypes, 
         g_ViewParam.sFileTypes,
         (USHORT)strlen(g_ViewParam.sFileTypes)
@@ -878,8 +882,8 @@ void GetOptionsFromWindow()
 
     g_FormatParam.OutputFormat =
         SendMessage( GetDlgItem( g_DlgDesc.hChildDlg[2], IDC_RB_FORMAT_CSV ), BM_GETCHECK, 0, 0 ) == BST_CHECKED
-            ? FORMAT_DELIMITED
-            : FORMAT_ALIGNED_TEXT;
+            ? CatalogFormat::FORMAT_DELIMITED
+            : CatalogFormat::FORMAT_ALIGNED_TEXT;
 
     g_FormatParam.bExtSeparately = 
         rv == BST_CHECKED ? TRUE : FALSE;

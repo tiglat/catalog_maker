@@ -30,11 +30,9 @@ TViewParam		g_ViewParam =
 TSortParam		g_SortParam = 
 		{ TRUE, FALSE, FALSE, FALSE, FALSE, FALSE };
 TFormatParam	g_FormatParam = 
-		{ TRUE, FALSE, 3, FALSE, 0 };
+		{ TRUE, FALSE, 3, FALSE, CatalogFormat::FORMAT_ALIGNED_TEXT };
 
 TDlgDesc		g_DlgDesc;		// 
-TRxDesc			g_RxDesc;
-TListInfo		g_ListInfo[COLUMN_NUMBER];
 
 HINSTANCE		g_hinst = NULL;		// handle to dll instance
 tProcessDataProc g_ProcessDataProc;

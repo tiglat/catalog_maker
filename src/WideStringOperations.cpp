@@ -1,4 +1,3 @@
-
 #include <string>
 #include "WideStringOperations.h"
 
@@ -18,27 +17,27 @@ const WCHAR* IStringOperations<WCHAR, wstring>::FOOTER_TOTAL_SIZE  = L"    total
 const WCHAR IStringOperations<WCHAR, wstring>::CSV_DELIMITER      = L'|';
 
 
-bool WideStringOperations::IsNotNullOrEmpty(const WCHAR* pStr)
+bool WideStringOperations::IsNotNullOrEmpty(const WCHAR* pStr) const
 {
     return pStr != nullptr && wcslen(pStr) > 0;
 }
 
-size_t WideStringOperations::StrLen(const WCHAR* pStr)
+size_t WideStringOperations::StrLen(const WCHAR* pStr) const
 {
     return wcslen(pStr);
 }
 
-WCHAR* WideStringOperations::StrChr(WCHAR* pStr, WCHAR chr)
+const WCHAR* WideStringOperations::StrChr(const WCHAR* pStr, WCHAR chr) const
 {
     return wcschr(pStr, chr);
 }
 
-WCHAR* WideStringOperations::StrRChr(WCHAR* pStr, WCHAR chr)
+const WCHAR* WideStringOperations::StrRChr(const WCHAR* pStr, WCHAR chr) const
 {
     return wcsrchr(pStr, chr);
 }
 
-UINT WideStringOperations::StrNChr(const WCHAR* pStr, const WCHAR ch)
+UINT WideStringOperations::StrNChr(const WCHAR* pStr, const WCHAR ch) const
 {
     UINT len = (UINT)wcslen(pStr);
     UINT Counter = 0;
@@ -53,14 +52,14 @@ UINT WideStringOperations::StrNChr(const WCHAR* pStr, const WCHAR ch)
 }
 
 
-INT WideStringOperations::StrCaseInsensitiveCmp(const WCHAR* pLhsStr, const WCHAR* pRhsStr)
+INT WideStringOperations::StrCaseInsensitiveCmp(const WCHAR* pLhsStr, const WCHAR* pRhsStr) const
 {
     return _wcsicmp(pLhsStr, pRhsStr);
 }
 
-std::wstring WideStringOperations::ConvertDateToString(SYSTEMTIME& DateTime)
+std::wstring WideStringOperations::ConvertDateToString(const SYSTEMTIME& DateTime)
 {
-    constexpr USHORT BufLen = 13;
+    constexpr USHORT BufLen = 11;
     char buf[BufLen];
 
     snprintf(buf, BufLen, "%02d.%02d.%4d", DateTime.wDay, DateTime.wMonth, DateTime.wYear);
@@ -68,7 +67,7 @@ std::wstring WideStringOperations::ConvertDateToString(SYSTEMTIME& DateTime)
     WCHAR wbuf[BufLen];
     USHORT WBufLen = sizeof(wbuf);
     memset(wbuf, 0, WBufLen);
-    MultiByteToWideChar(CP_ACP, 0, buf, -1, wbuf, WBufLen);
+    MultiByteToWideChar(CP_ACP, 0, buf, -1, wbuf, BufLen);
 
     std::wstring rv(wbuf);
 
@@ -76,9 +75,9 @@ std::wstring WideStringOperations::ConvertDateToString(SYSTEMTIME& DateTime)
 }
 
 
-std::wstring WideStringOperations::ConvertTimeToString(SYSTEMTIME& DateTime)
+std::wstring WideStringOperations::ConvertTimeToString(const SYSTEMTIME& DateTime)
 {
-    const USHORT BufLen =11;
+    const USHORT BufLen = 9;
     char buf[BufLen];
 
     snprintf(buf, BufLen, "%02d:%02d.%02d", DateTime.wHour, DateTime.wMinute, DateTime.wSecond);
@@ -86,7 +85,7 @@ std::wstring WideStringOperations::ConvertTimeToString(SYSTEMTIME& DateTime)
     WCHAR wbuf[BufLen];
     USHORT WBufLen = sizeof(wbuf);
     memset(wbuf, 0, WBufLen);
-    MultiByteToWideChar(CP_ACP, 0, buf, -1, wbuf, WBufLen);
+    MultiByteToWideChar(CP_ACP, 0, buf, -1, wbuf, BufLen);
 
     std::wstring rv(wbuf);
 
@@ -135,7 +134,7 @@ std::wstring WideStringOperations::ConvertIntToString(DWORD num)
     return std::to_wstring(num);
 }
 
-DWORD64 WideStringOperations::ConvertStringToInt(std::wstring& Str)
+DWORD64 WideStringOperations::ConvertStringToInt(const std::wstring& Str)
 {
     return _wtoi64(Str.c_str());
 }

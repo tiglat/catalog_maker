@@ -91,7 +91,7 @@ public:
     TString GetCurrentFileLine(const TFile& FileInfo) override
     {
         TString result;
-        const bool IsDir = (FileInfo.iType == FTYPE_DIRECTORY);
+        const bool IsDir = (FileInfo.iType == FileType::FTYPE_DIRECTORY);
 
         // dates, attributes and dir size are printed for dirs only if "apply to dirs" is on
         const bool PrintMeta = !IsDir || g_ViewParam.bApplyToDirs;

@@ -14,7 +14,7 @@
 #include "wcxhead.h"
 
 #ifdef WCX_PLUGIN_EXPORTS
-    #define WCX_API
+    #define WCX_API __declspec(dllexport)
     #define STDCALL __stdcall
 #else
     #define WCX_API

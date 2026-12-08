@@ -7,7 +7,7 @@
 class CatalogFileException : public std::runtime_error
 {
 public:
-    CatalogFileException(int ErrorCode, const char* pMessage)
+    explicit CatalogFileException(int ErrorCode, const char* pMessage)
         : std::runtime_error(pMessage), _ErrorCode(ErrorCode)
     {
     }
@@ -18,5 +18,5 @@ public:
     }
 
 private:
-    int _ErrorCode;
+    const int _ErrorCode;
 };

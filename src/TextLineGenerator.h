@@ -49,7 +49,7 @@ public:
     {
         TString result;
 
-        if (FileInfo.iType == TYPE_DIRECTORY)
+        if (FileInfo.iType == FileType::FTYPE_DIRECTORY)
         {
             GetDirLine(result, FileInfo);
         }

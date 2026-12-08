@@ -17,23 +17,23 @@ const char  IStringOperations<char, std::string>::CSV_DELIMITER   = '|';
 
 
 
-bool AnsiStringOperations::IsNotNullOrEmpty(const char* pStr)
+bool AnsiStringOperations::IsNotNullOrEmpty(const char* pStr) const
 {
     return pStr != nullptr && strlen(pStr) > 0;
 }
 
-size_t AnsiStringOperations::StrLen(const char* pStr)
+size_t AnsiStringOperations::StrLen(const char* pStr) const
 {
     return strlen(pStr);
 }
 
 
-char* AnsiStringOperations::StrChr(char* pStr, char chr)
+const char* AnsiStringOperations::StrChr(const char* pStr, char chr) const
 {
     return strchr(pStr, chr);
 }
 
-char* AnsiStringOperations::StrRChr(char* pStr, char chr)
+const char* AnsiStringOperations::StrRChr(const char* pStr, char chr) const
 {
     return strrchr(pStr, chr);
 }
@@ -52,7 +52,7 @@ char* AnsiStringOperations::StrRChr(char* pStr, char chr)
 
 *****************************************************************************/
 
-UINT AnsiStringOperations::StrNChr(const char* pStr, const char ch)
+UINT AnsiStringOperations::StrNChr(const char* pStr, const char ch) const
 {
     UINT len = (UINT)strlen(pStr);
     UINT Counter = 0;
@@ -67,13 +67,13 @@ UINT AnsiStringOperations::StrNChr(const char* pStr, const char ch)
 }
 
 
-INT AnsiStringOperations::StrCaseInsensitiveCmp(const char* pLhsStr, const char* pRhsStr)
+INT AnsiStringOperations::StrCaseInsensitiveCmp(const char* pLhsStr, const char* pRhsStr) const
 {
     return _stricmp(pLhsStr, pRhsStr);
 }
 
 
-std::string AnsiStringOperations::ConvertDateToString(SYSTEMTIME& DateTime)
+std::string AnsiStringOperations::ConvertDateToString(const SYSTEMTIME& DateTime)
 {
     const USHORT BufLen = 13;
     char buf[BufLen];
@@ -85,7 +85,7 @@ std::string AnsiStringOperations::ConvertDateToString(SYSTEMTIME& DateTime)
 }
 
 
-std::string AnsiStringOperations::ConvertTimeToString(SYSTEMTIME& DateTime)
+std::string AnsiStringOperations::ConvertTimeToString(const SYSTEMTIME& DateTime)
 {
     const USHORT BufLen = 11;
     char buf[BufLen];
@@ -153,7 +153,7 @@ std::string AnsiStringOperations::ConvertIntToString(DWORD num)
     return std::to_string(num);
 }
 
-DWORD64 AnsiStringOperations::ConvertStringToInt(std::string& Str)
+DWORD64 AnsiStringOperations::ConvertStringToInt(const std::string& Str)
 {
     return _atoi64(Str.c_str());
 }

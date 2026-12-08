@@ -21,46 +21,6 @@ using namespace std;
 
 
 /*****************************************************************************
-    Routine:     DelSpacesAroundStr
-------------------------------------------------------------------------------
-    Description: 
-                Convert pStr from string form to number
-
-    Arguments:  
-                pStr	- pointer to string
-
-    Return Value:
-
-*****************************************************************************/
-
-void DelSpacesAroundStr ( char *pResultStr, char *pStr, USHORT Len )
-{
-    USHORT i = Len, StrLen = Len;
-
-    // count postfix spaces
-    while ( (pStr[i-1] == 32 || pStr[i-1] == 0x0D) && i > 0 )
-    {
-        i--;
-    }
-    
-    StrLen = i;
-
-    i = 0;
-
-    // count prefix spaces
-    while ( pStr[i] == 32 && i < StrLen )
-    {
-        i++;
-    }
-
-    StrLen -= i;
-
-    // get substring between spaces
-    memcpy( pResultStr, &pStr[i], StrLen );
-    pResultStr[StrLen] = 0;
-}
-
-/*****************************************************************************
 Routine:     RemoveFileName
 ------------------------------------------------------------------------------
 Description:
@@ -125,10 +85,10 @@ BOOL ReadConfigData()
         fread( &g_FormatParam, sizeof(g_FormatParam), 1, OptionsFile );
 
         // an old config file has no OutputFormat field, so validate the value
-        if ( g_FormatParam.OutputFormat != FORMAT_ALIGNED_TEXT &&
-             g_FormatParam.OutputFormat != FORMAT_DELIMITED )
+        if ( g_FormatParam.OutputFormat != CatalogFormat::FORMAT_ALIGNED_TEXT &&
+             g_FormatParam.OutputFormat != CatalogFormat::FORMAT_DELIMITED )
         {
-            g_FormatParam.OutputFormat = FORMAT_ALIGNED_TEXT;
+            g_FormatParam.OutputFormat = CatalogFormat::FORMAT_ALIGNED_TEXT;
         }
         if( ferror( OptionsFile ) ) 
         {

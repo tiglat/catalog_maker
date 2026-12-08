@@ -1,5 +1,6 @@
 [plugininstall]
-description=Catalog Maker plugin v 4.1.3 (32+64bit)
+description=Catalog Maker plugin v 5.0.0 (32+64bit)
+version=5.0.0
 type=wcx
 file=CatalogMaker.wcx
 defaultdir=CatalogMaker

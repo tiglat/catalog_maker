@@ -556,7 +556,7 @@ private:
     *****************************************************************************/
     decltype(auto) GetShortFileName(TChar *pFullName)
     {
-        TChar *pFileName = _pStringOperations->StrRChr(pFullName, '\\');
+        TChar* pFileName = const_cast<TChar*>(_pStringOperations->StrRChr(pFullName, '\\'));
 
         if (pFileName)
         {
@@ -735,7 +735,7 @@ private:
 
         pFileInfo->pName = SplitFileName(pFileName, &pFileInfo->pPath);
 
-        pFileInfo->pExt = _pStringOperations->StrRChr(pFileInfo->pName, '.');
+        pFileInfo->pExt = const_cast<TChar*>(_pStringOperations->StrRChr(pFileInfo->pName, '.'));
 
         // if file name starts with '.' then think the file doesn't have extension
         if (pFileInfo->pExt == pFileInfo->pName)

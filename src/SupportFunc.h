@@ -8,8 +8,7 @@
 **
 *****************************************************************************/
 
-#ifndef __SUPPORTFUNC_H__
-#define __SUPPORTFUNC_H__
+#pragma once
 
 #include "windows.h"
 #include "GlobalVars.h"
@@ -32,8 +31,43 @@ void ReplaceAll(TString &str, const TString &from, const TString &to)
 }
 
 
+/*****************************************************************************
+    Routine:     DelSpacesAroundStr
+------------------------------------------------------------------------------
+    Description:
+                Removes spaces in the beginning and end of string
 
+    Arguments:
+                pStr - pointer to string
 
-#endif
+    Return Value:
 
+*****************************************************************************/
 
+template<typename TChar>
+void DelSpacesAroundStr(TChar* pResultStr, TChar* pStr, USHORT Len)
+{
+    USHORT i = Len;
+    USHORT StrLen;
+
+    // count postfix spaces
+    while ((pStr[i - 1] == 32 || pStr[i - 1] == 0x0D) && i > 0)
+    {
+        i--;
+    }
+
+    StrLen = i;
+    i = 0;
+
+    // count prefix spaces
+    while (pStr[i] == 32 && i < StrLen)
+    {
+        i++;
+    }
+
+    StrLen -= i;
+
+    // get substring between spaces
+    memcpy(pResultStr, &pStr[i], StrLen * sizeof(TChar));
+    pResultStr[StrLen] = 0;
+}
