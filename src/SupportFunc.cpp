@@ -38,10 +38,8 @@ void DelSpacesAroundStr ( char *pResultStr, char *pStr, USHORT Len )
     USHORT i = Len, StrLen = Len;
 
     // count postfix spaces
-    while ( pStr[i-1] == 32 || pStr[i-1] == 0x0D )
+    while ( (pStr[i-1] == 32 || pStr[i-1] == 0x0D) && i > 0 )
     {
-        if ( i == 0 )
-            break;
         i--;
     }
     

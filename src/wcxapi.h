@@ -32,7 +32,7 @@ OpenArchive (
 // when an archive is to be opened
 WCX_API HANDLE STDCALL
 OpenArchiveW(
-    tOpenArchiveData *ArchiveData
+    tOpenArchiveDataW *ArchiveData
 );
 
 // WinCmd calls ReadHeader to find out what files are in the archive

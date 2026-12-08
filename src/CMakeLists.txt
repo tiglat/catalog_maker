@@ -26,8 +26,8 @@ set(CATALOGMAKER_HDRS
     AnsiStringOperations.h
     CatalogFileException.h
     CatalogFileWriter.h
-    CatalogWriter.h
     CatalogReader.h
+    ListLayour.h
     FileList.h
     GlobalVars.h
     ILineGenerator.h

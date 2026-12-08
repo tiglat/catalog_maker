@@ -433,6 +433,7 @@ private:
                 if (_ListInfo[col].StartIdx)
                 {
                     pColEnd = _pStringOperations->StrChr(&pStr[_ListInfo[col].StartIdx - 1], ' ');
+                    if (pColEnd == nullptr) return false;
                     _ListInfo[col].Width = static_cast<USHORT>(pColEnd - &pStr[_ListInfo[col].StartIdx - 1]);
                 }
             }

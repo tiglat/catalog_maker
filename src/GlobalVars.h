@@ -86,11 +86,11 @@ enum FileType
     FTYPE_FILE
 };
 
-enum FileEncoding
+enum class FileEncoding
 {
-    WRONG,
-    ANSI,
-    UNICODE
+    FE_WRONG,
+    FE_ANSI,
+    FE_UNICODE
 };
 
 #define TYPE_DIRECTORY	0

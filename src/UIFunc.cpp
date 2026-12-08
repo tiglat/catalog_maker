@@ -643,17 +643,6 @@ void GetOptionsFromWindow()
     g_ViewParam.bApplyToDirs = 
         rv == BST_CHECKED ? TRUE : FALSE;
 
-    ///////////////////////////////////////
-
-    hItem = GetDlgItem( 
-                g_DlgDesc.hChildDlg[0], 
-                IDC_CHK_APPLY_TO_DIRS
-                );
-
-    rv = SendMessage( hItem, BM_GETCHECK, 0, 0 );
-
-    g_ViewParam.bApplyToDirs = 
-        rv == BST_CHECKED ? TRUE : FALSE;
 
     ///////////////////////////////////////
 

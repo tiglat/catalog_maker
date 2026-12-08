@@ -20,17 +20,15 @@ BOOL RemoveFileName(char *pFullPath);
 void ConvertWildCardToRegexA(std::string& pattern);
 void ConvertWildCardToRegexW(std::wstring& pattern);
 
-template <typename TString> bool ReplaceAll(TString &str, const TString &from, const TString &to)
+template <typename TString> 
+void ReplaceAll(TString &str, const TString &from, const TString &to)
 {
-    size_t StartPos = str.find(from);
-
-    if (StartPos == TString::npos)
-    {
-        return false;
+    size_t pos = 0;
+    
+    while ((pos = str.find(from, pos)) != TString::npos) {
+        str.replace(pos, from.length(), to);
+        pos += to.length();
     }
-
-    str.replace(StartPos, from.length(), to);
-    return true;
 }
 
 

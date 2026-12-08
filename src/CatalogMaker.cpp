@@ -27,6 +27,7 @@
 #include "CatalogFileWriter.h"
 #include "TextLineGenerator.h"
 #include "CsvLineGenerator.h"
+#include "ListLayout.h"
 
 using namespace std;
 
@@ -332,7 +333,7 @@ PackFiles(
     int Flags
 )
 {
-    setlocale(LC_ALL, "[lang]");
+    setlocale(LC_ALL, "");
 
     LoadConfigParams();
 
@@ -390,7 +391,7 @@ PackFilesW(
     int Flags
 )
 {
-    setlocale(LC_ALL, "[lang]");
+    setlocale(LC_ALL, "");
 
     LoadConfigParams();
 
@@ -449,18 +450,18 @@ FileEncoding IsUnicodeFile(HANDLE CatalogFile)
 
     if ( !rv || BytesRead == 0 ) 
     { 
-        return FileEncoding::WRONG;
+        return FileEncoding::FE_WRONG;
     }
 
 
     if (ValueFromFile == ByteOrderMark)
     {
-        return FileEncoding::UNICODE;
+        return FileEncoding::FE_UNICODE;
     }
     else
     {
         SetFilePointer(CatalogFile, 0, NULL, FILE_BEGIN);
-        return FileEncoding::ANSI;
+        return FileEncoding::FE_ANSI;
     }
 
 }
@@ -554,13 +555,13 @@ OpenArchiveW(
 
     auto FileType = IsUnicodeFile(CatalogFile);
 
-    if (FileType == FileEncoding::UNICODE)
+    if (FileType == FileEncoding::FE_UNICODE)
     {
         g_CatalogReaderDesc.isUnicode = true;
         g_CatalogReaderDesc.pReaderA = nullptr;
         g_CatalogReaderDesc.pReaderW = new CatalogReader<WCHAR, wstring>(CatalogFile, &opsW);
     }
-    else if (FileType == FileEncoding::ANSI)
+    else if (FileType == FileEncoding::FE_ANSI)
     {
         g_CatalogReaderDesc.isUnicode = false;
         g_CatalogReaderDesc.pReaderW = nullptr;
@@ -814,7 +815,7 @@ DWORD UpdateProgress(
     LPVOID lpData
 )
 {
-    int Percentage = (int)((TotalBytesTransferred.QuadPart * 100) / TotalFileSize.QuadPart);
+    int Percentage = TotalBytesTransferred.QuadPart > 0 ? (int)((TotalBytesTransferred.QuadPart * 100) / TotalFileSize.QuadPart) : 100;
     g_ProcessDataProc((char*)lpData, -Percentage);
     return PROGRESS_CONTINUE;
 }
@@ -832,7 +833,7 @@ DWORD UpdateProgressW(
     LPVOID lpData
 )
 {
-    int Percentage = (int)((TotalBytesTransferred.QuadPart * 100) / TotalFileSize.QuadPart);
+    int Percentage = TotalBytesTransferred.QuadPart > 0 ? (int)((TotalBytesTransferred.QuadPart * 100) / TotalFileSize.QuadPart) : 100;
     g_ProcessDataProcW((WCHAR*)lpData, -Percentage);
     return PROGRESS_CONTINUE;
 }
@@ -955,7 +956,7 @@ ProcessFileW(
             char* SourceFileName;
             WCHAR SourceFileNameW[PATH_LENGTH * 2] = {0};
             SourceFileName = g_CatalogReaderDesc.pReaderA->GetCurrentFileName();
-            mbstowcs(SourceFileNameW, SourceFileName, strlen(SourceFileName));
+            mbstowcs(SourceFileNameW, SourceFileName, strlen(SourceFileName) + 1);
 
             if (wcslen(SourceFileNameW) > MAX_PATH)
             {
@@ -1007,11 +1008,13 @@ WCX_API int STDCALL
     if (g_CatalogReaderDesc.pReaderW != nullptr)
     {
         delete g_CatalogReaderDesc.pReaderW;
+        g_CatalogReaderDesc.pReaderW = nullptr;
     }
     
     if (g_CatalogReaderDesc.pReaderA != nullptr)
     {
         delete g_CatalogReaderDesc.pReaderA;
+        g_CatalogReaderDesc.pReaderA = nullptr;
     }
 
     return rv != FALSE ? SUCCESS : E_ECLOSE;

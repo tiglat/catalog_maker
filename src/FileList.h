@@ -10,7 +10,7 @@
 
 #include "GlobalVars.h"
 #include "IStringOperations.h"
-#include "ILineGenerator.h"
+#include "ListLayout.h"
 
 template <typename TChar>
 struct FileListItem
