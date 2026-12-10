@@ -581,8 +581,9 @@ OpenArchiveW(
     Routine:     ReadHeader
 ------------------------------------------------------------------------------
     Description:
-                WinCmd calls ReadHeader
-                to find out what files are in the archive
+                Totalcmd calls ReadHeader to find out what files are in the archive.
+                This function is called as long as the plugin returns no error - 
+                the plugin must return one filename inside the archive per call
 
     Arguments:
 

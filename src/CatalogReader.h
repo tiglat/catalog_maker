@@ -12,6 +12,13 @@ template <typename TChar, typename TString>
 class CatalogReader
 {
 private: 
+
+    enum class State {
+        READ_HEADER,
+        READ_DELIMITER_LINE,
+        READ_CONTENT
+    }
+
     // Buffer size in characters
     static const USHORT TEXT_LINE_LENGTH = 1000;
 
@@ -45,7 +52,7 @@ private:
     bool		_bNeedData = true;
 
     // Shows if we read header lines or content
-    UCHAR		_IsHeader = 2;
+    State		_State = State::READ_HEADER;
 
     // Number of read chars from catalog file
     DWORD		_ReturnedLength = 0;
@@ -144,7 +151,7 @@ public:
             }
 
             // Analyse string if it is correct
-            if (_IsHeader)
+            if (_State == State::READ_HEADER || _State == State::READ_DELIMITER_LINE)
             {
                 if (ParseListHeader(token) == false)
                 {
@@ -356,7 +363,7 @@ private:
     {
         TChar* Offset;
 
-        if (_IsHeader == 2) // first line of the header
+        if (_State == State::READ_HEADER) // first line of the header
         {
             //======= find and handle column "File name" ============
             Offset = _pStringOperations->StrStr(pStr, _pStringOperations->FILE_NAME_COLUMN);
@@ -418,10 +425,12 @@ private:
                 0;
 
             _ColumnHandlers[COL_ATTR] = &CatalogReader::ParseAttrColumn;
-        }
 
-        if (_IsHeader == 1) // second and the last line of the header
-        {
+            _State = State::READ_DELIMITER_LINE;
+
+        } else if (_State == State::READ_DELIMITER_LINE) {
+            // second and the last line of the header
+
             // wrong file
             if (_ListInfo[COL_NAME].StartIdx == 0)
                 return false;
@@ -440,9 +449,8 @@ private:
             }
 
             _ListInfo[COL_ATTR].Width = 4;
+            _State = State::READ_CONTENT;
         }
-
-        _IsHeader--;
 
         return true;
     }
@@ -467,9 +475,8 @@ private:
         for (int i = 0; i < LIST_COLUMN_NUMBER; i++)
         {
             // if the column is present than run the handler function
-            if (_ListInfo[i].StartIdx /*|| i == COL_NAME*/)
+            if (_ListInfo[i].StartIdx)
             {
-                //(this->_ListInfo[i].*HandleFunc)(&pStr[_ListInfo[i].StartIdx - 1], _ListInfo[i].Width, FileInfo);
                 (this->*_ColumnHandlers[i])(&pStr[_ListInfo[i].StartIdx - 1], _ListInfo[i].Width, FileInfo);
             }
         }
