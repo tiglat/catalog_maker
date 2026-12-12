@@ -27,6 +27,7 @@ set(CATALOGMAKER_HDRS
     AnsiStringOperations.h
     CatalogFieldConverter.h
     CatalogFileException.h
+    CatalogFileReader.h
     CatalogFileWriter.h
     CatalogFormatDetector.h
     CatalogLineParserFactory.h

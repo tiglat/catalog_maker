@@ -4,10 +4,12 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 
 #include "windows.h"
 
 #include "GlobalVars.h"
+#include "CatalogFileReader.h"
 #include "IStringOperations.h"
 #include "ICatalogLineParser.h"
 #include "CatalogFormatDetector.h"
@@ -43,8 +45,9 @@ private:
         READ_CONTENT
     };
 
-    // Descriptor of catalog file
-    HANDLE _CatalogFile;
+    // Reader of the catalog file. Owns the file descriptor and releases it
+    // in its destructor.
+    std::unique_ptr<CatalogFileReader> _pFileReader;
 
     // Pointer to proxy class with functions for string manipulation.
     // It could be object of AnsiStringOperations or WideStringOperations class.
@@ -86,8 +89,8 @@ private:
 
 public:
 
-    CatalogReader(HANDLE CatalogFileHandle, IStringOperations<TChar, TString> *pOps)
-        : _CatalogFile(CatalogFileHandle)
+    CatalogReader(std::unique_ptr<CatalogFileReader> pFileReader, IStringOperations<TChar, TString> *pOps)
+        : _pFileReader(std::move(pFileReader))
         , _pStringOperations(pOps)
         , _FormatDetector(pOps)
     {
@@ -333,12 +336,10 @@ private:
     {
         BOOL rv;
 
-        rv = ReadFile(
-            _CatalogFile,
+        rv = _pFileReader->Read(
             &_pBuf[_iWritePos],
             (TEXT_LINE_LENGTH - _iWritePos) * sizeof(TChar),
-            &_ReturnedLength,
-            NULL
+            _ReturnedLength
         );
 
         if (rv &&  _ReturnedLength == 0)

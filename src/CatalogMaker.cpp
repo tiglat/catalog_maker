@@ -25,6 +25,7 @@
 #include "WideStringOperations.h"
 #include "FileList.h"
 #include "CatalogReader.h"
+#include "CatalogFileReader.h"
 #include "CatalogFileWriter.h"
 #include "TextLineGenerator.h"
 #include "CsvLineGenerator.h"
@@ -426,49 +427,6 @@ PackFilesW(
 }
 
 /*****************************************************************************
-    Routine:     IsUnicodeFile
-------------------------------------------------------------------------------
-    Description:
-        Determines if a file is in unicode format. 
-        CatalogMaker creates list files in unicode with byte order mark in the
-        beginning. So to find out file format we need to check BOM.
-
-    Arguments:
-        CatalogFile - descriptor of file to check
-
-    Return Value:
-        Type of file format
-
-*****************************************************************************/
-
-FileEncoding IsUnicodeFile(HANDLE CatalogFile)
-{
-    BOOL rv;
-    DWORD BytesRead = 0;
-    USHORT ByteOrderMark = 0xFEFF;
-    USHORT ValueFromFile = 0;
-
-    rv = ReadFile(CatalogFile, &ValueFromFile, sizeof(ValueFromFile), &BytesRead, NULL);
-
-    if ( !rv || BytesRead == 0 ) 
-    { 
-        return FileEncoding::FE_WRONG;
-    }
-
-
-    if (ValueFromFile == ByteOrderMark)
-    {
-        return FileEncoding::FE_UNICODE;
-    }
-    else
-    {
-        SetFilePointer(CatalogFile, 0, NULL, FILE_BEGIN);
-        return FileEncoding::FE_ANSI;
-    }
-
-}
-
-/*****************************************************************************
     Routine:     OpenArchive
 ------------------------------------------------------------------------------
     Description:
@@ -488,28 +446,20 @@ OpenArchive(
     tOpenArchiveData *ArchiveData
 )
 {
-    HANDLE CatalogFile;
+    auto pFileReader = CatalogFileReader::OpenAnsi(ArchiveData->ArcName);
 
-    CatalogFile = CreateFile(
-        ArchiveData->ArcName,
-        GENERIC_READ,
-        0,
-        NULL,
-        OPEN_EXISTING,
-        FILE_ATTRIBUTE_NORMAL,
-        NULL
-    );
-
-    if (CatalogFile == INVALID_HANDLE_VALUE)
+    if (!pFileReader)
     {
         ArchiveData->OpenResult = E_BAD_ARCHIVE;
         return 0;
     }
 
+    HANDLE CatalogFile = pFileReader->GetHandle();
+
     static AnsiStringOperations ops;
     g_CatalogReaderDesc.isUnicode = false;
     g_CatalogReaderDesc.pReaderW.reset();
-    g_CatalogReaderDesc.pReaderA = std::make_unique<CatalogReader<char, string>>(CatalogFile, &ops);
+    g_CatalogReaderDesc.pReaderA = std::make_unique<CatalogReader<char, string>>(std::move(pFileReader), &ops);
 
     return CatalogFile;
 }
@@ -534,45 +484,37 @@ OpenArchiveW(
     tOpenArchiveDataW *ArchiveData
 )
 {
-    HANDLE CatalogFile;
+    auto pFileReader = CatalogFileReader::OpenUnicode(ArchiveData->ArcName);
 
-    CatalogFile = CreateFileW(
-        ArchiveData->ArcName,
-        GENERIC_READ,
-        0,
-        NULL,
-        OPEN_EXISTING,
-        FILE_ATTRIBUTE_NORMAL,
-        NULL
-    );
-
-    if (CatalogFile == INVALID_HANDLE_VALUE)
+    if (!pFileReader)
     {
         ArchiveData->OpenResult = E_BAD_ARCHIVE;
         return 0;
     }
 
+    HANDLE CatalogFile = pFileReader->GetHandle();
+
     static WideStringOperations opsW;
     static AnsiStringOperations opsA;
 
-    auto FileType = IsUnicodeFile(CatalogFile);
+    auto FileType = pFileReader->DetectEncoding();
 
     if (FileType == FileEncoding::FE_UNICODE)
     {
         g_CatalogReaderDesc.isUnicode = true;
         g_CatalogReaderDesc.pReaderA.reset();
-        g_CatalogReaderDesc.pReaderW = std::make_unique<CatalogReader<WCHAR, wstring>>(CatalogFile, &opsW);
+        g_CatalogReaderDesc.pReaderW = std::make_unique<CatalogReader<WCHAR, wstring>>(std::move(pFileReader), &opsW);
     }
     else if (FileType == FileEncoding::FE_ANSI)
     {
         g_CatalogReaderDesc.isUnicode = false;
         g_CatalogReaderDesc.pReaderW.reset();
-        g_CatalogReaderDesc.pReaderA = std::make_unique<CatalogReader<char, string>>(CatalogFile, &opsA);
+        g_CatalogReaderDesc.pReaderA = std::make_unique<CatalogReader<char, string>>(std::move(pFileReader), &opsA);
     }
     else
     {
-        // the file is not a file list, so its descriptor is not needed
-        CloseHandle(CatalogFile);
+        // the file is not a file list, so its descriptor is not needed;
+        // pFileReader releases it in the destructor (RAII)
         ArchiveData->OpenResult = E_BAD_ARCHIVE;
         return 0;
     }
@@ -1008,12 +950,14 @@ WCX_API int STDCALL
         HANDLE hArcData
         )
 {
-    BOOL rv = CloseHandle( hArcData );
+    // The file descriptor is owned by CatalogFileReader and is released
+    // through RAII when the readers are destroyed.
+    (void)hArcData;
 
     g_CatalogReaderDesc.pReaderW.reset();
     g_CatalogReaderDesc.pReaderA.reset();
 
-    return rv != FALSE ? SUCCESS : E_ECLOSE;
+    return SUCCESS;
 }
 
 /*****************************************************************************

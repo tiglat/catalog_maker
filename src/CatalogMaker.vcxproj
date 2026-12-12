@@ -201,6 +201,7 @@
     <ClInclude Include="AnsiStringOperations.h" />
     <ClInclude Include="CatalogFieldConverter.h" />
     <ClInclude Include="CatalogFileException.h" />
+    <ClInclude Include="CatalogFileReader.h" />
     <ClInclude Include="CatalogFileWriter.h" />
     <ClInclude Include="CatalogFormatDetector.h" />
     <ClInclude Include="CatalogLineParserFactory.h" />
