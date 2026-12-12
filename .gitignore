@@ -167,3 +167,16 @@
 /src/Win32/Release/UIFunc.obj
 /src/Win32/Release/vc145.pdb
 /src/Win32/Release/WideStringOperations.obj
+/src/ut/x64/
+/src/ut/*.user
+/src/ut/*.vcxproj.user
+/src/ut/.vs/CatalogReaderTests.slnx/FileContentIndex/86f6c2b5-6784-47c9-a66b-2ddc868a0868.vsidx
+/src/ut/.vs/CatalogReaderTests.slnx/v18/ipch/AutoPCH/fdc3ac249e26c875/CATALOGREADERTEST.ipch
+/src/ut/.vs/CatalogReaderTests.slnx/v18/.suo
+/src/ut/.vs/CatalogReaderTests.slnx/v18/Browse.VC.db
+/src/ut/.vs/CatalogReaderTests.slnx/v18/Browse.VC.db-shm
+/src/ut/.vs/CatalogReaderTests.slnx/v18/Browse.VC.db-wal
+/src/ut/.vs/CatalogReaderTests.slnx/v18/Browse.VC.opendb
+/src/ut/.vs/CatalogReaderTests.slnx/v18/Solution.VC.db
+/src/ut/.vs/CatalogReaderTests.slnx/v18/Solution.VC.db-shm
+/src/ut/.vs/CatalogReaderTests.slnx/v18/Solution.VC.db-wal
