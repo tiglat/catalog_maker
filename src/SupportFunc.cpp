@@ -100,68 +100,7 @@ BOOL ReadConfigData()
     }
     return TRUE;
 }
-
-/*****************************************************************************
-    Routine:     ConvertWildCardToRegexA
-------------------------------------------------------------------------------
-    Description:
-                Convert original ANSI string from wild card to regular expression.
-
-    Arguments:
-                pattern - [in][out] string to be converted
-
-    Return Value:
-                nothing
-
-*****************************************************************************/
-
-void ConvertWildCardToRegexA(string& pattern)
-{
-    ReplaceAll<string>(pattern, "\\", "\\\\");
-    ReplaceAll<string>(pattern, "^", "\\^");
-    ReplaceAll<string>(pattern, ".", "\\.");
-    ReplaceAll<string>(pattern, "$", "\\$");
-    ReplaceAll<string>(pattern, "|", "\\|");
-    ReplaceAll<string>(pattern, "(", "\\(");
-    ReplaceAll<string>(pattern, ")", "\\)");
-    ReplaceAll<string>(pattern, "[", "\\[");
-    ReplaceAll<string>(pattern, "]", "\\]");
-    ReplaceAll<string>(pattern, "*", ".*");
-    ReplaceAll<string>(pattern, "+", "\\+");
-    ReplaceAll<string>(pattern, "?", ".");
-    ReplaceAll<string>(pattern, "/", "\\/");
-}
-
-/*****************************************************************************
-    Routine:     ConvertWildCardToRegexW
-------------------------------------------------------------------------------
-    Description:
-                Convert original Unicode string from wild card to regular expression.
-
-    Arguments:
-                pattern - [in][out] string to be converted
-
-    Return Value:
-                nothing
-
-*****************************************************************************/
-
-void ConvertWildCardToRegexW(wstring& pattern)
-{
-    ReplaceAll<wstring>(pattern, L"\\", L"\\\\");
-    ReplaceAll<wstring>(pattern, L"^", L"\\^");
-    ReplaceAll<wstring>(pattern, L".", L"\\.");
-    ReplaceAll<wstring>(pattern, L"$", L"\\$");
-    ReplaceAll<wstring>(pattern, L"|", L"\\|");
-    ReplaceAll<wstring>(pattern, L"(", L"\\(");
-    ReplaceAll<wstring>(pattern, L")", L"\\)");
-    ReplaceAll<wstring>(pattern, L"[", L"\\[");
-    ReplaceAll<wstring>(pattern, L"]", L"\\]");
-    ReplaceAll<wstring>(pattern, L"*", L".*");
-    ReplaceAll<wstring>(pattern, L"+", L"\\+");
-    ReplaceAll<wstring>(pattern, L"?", L".");
-    ReplaceAll<wstring>(pattern, L"/", L"\\/");
-}                                
+                               
 
 
 

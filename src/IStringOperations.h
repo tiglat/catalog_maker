@@ -1,6 +1,15 @@
 #pragma once
 
+#include <string_view>
+
 #include "windows.h"
+
+// Non-owning view of a string. Type depends on TChar:
+//     char  -> std::string_view
+//     WCHAR -> std::wstring_view
+// It is used to pass parts of parsed lines without copying them.
+template <typename TChar>
+using TStringView = std::basic_string_view<TChar>;
 
 template <typename TChar, typename TString> class IStringOperations
 {
@@ -44,6 +53,12 @@ public:
     
     virtual UINT StrNChr(const TChar* pStr, const TChar ch) const = 0;
     virtual INT StrCaseInsensitiveCmp(const TChar* pLhsStr, const TChar* pRhsStr) const = 0;
+
+    // Case insensitive comparison of the first Count characters.
+    // Unlike StrCaseInsensitiveCmp it does not require null-terminated strings,
+    // so it can compare a field which is a TStringView.
+    virtual INT StrNCaseInsensitiveCmp(const TChar* pLhsStr, const TChar* pRhsStr, size_t Count) const = 0;
+
     virtual TChar* StrTok(TChar* strToken, const TChar* strDelimit) = 0;
     virtual TChar* StrCpy(TChar* destination, const TChar* source) = 0;
     virtual TChar* StrCat(TChar* destination, const TChar* source) = 0;
@@ -58,6 +73,9 @@ public:
     virtual TString ConvertIntToString(DWORD num) = 0;
     virtual DWORD64 ConvertStringToInt(const TString& Str) = 0;
     virtual DWORD64 ConvertStringToInt(const TChar* Str) = 0;
+
+    // Converts a string view to an integer without allocating memory.
+    virtual DWORD64 ConvertStringToInt(const TStringView<TChar>& Str) = 0;
 
     virtual TString GetEndLineChars() = 0;
     virtual TString const& GetLongNamePrefix() = 0;

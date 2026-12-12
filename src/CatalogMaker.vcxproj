@@ -197,14 +197,21 @@
     <ClCompile Include="WideStringOperations.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="AlignedTextLineParser.h" />
     <ClInclude Include="AnsiStringOperations.h" />
+    <ClInclude Include="CatalogFieldConverter.h" />
     <ClInclude Include="CatalogFileException.h" />
     <ClInclude Include="CatalogFileWriter.h" />
+    <ClInclude Include="CatalogFormatDetector.h" />
+    <ClInclude Include="CatalogLineParserFactory.h" />
     <ClInclude Include="CatalogReader.h" />
+    <ClInclude Include="CsvLineParser.h" />
     <ClInclude Include="FileList.h" />
     <ClInclude Include="GlobalVars.h" />
+    <ClInclude Include="ICatalogLineParser.h" />
     <ClInclude Include="ILineGenerator.h" />
     <ClInclude Include="IStringOperations.h" />
+    <ClInclude Include="ListLayout.h" />
     <ClInclude Include="TextLineGenerator.h" />
     <ClInclude Include="CsvLineGenerator.h" />
     <ClInclude Include="resource.h" />

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <string_view>
 #include "IStringOperations.h"
 
 class AnsiStringOperations : public IStringOperations<char, std::string>
@@ -14,6 +15,7 @@ public:
     virtual const char* StrRChr(const char* pStr, char ch) const;
     virtual UINT StrNChr(const char* pStr, const char ch) const;
     virtual INT StrCaseInsensitiveCmp(const char* pLhsStr, const char* pRhsStr) const;
+    virtual INT StrNCaseInsensitiveCmp(const char* pLhsStr, const char* pRhsStr, size_t Count) const;
     virtual char* StrTok(char* strToken, const char* strDelimit);
     virtual char* StrCpy(char* destination, const char* source);
     virtual char* StrCat(char* destination, const char* source);
@@ -28,6 +30,7 @@ public:
     virtual std::string ConvertIntToString(DWORD num);
     virtual DWORD64 ConvertStringToInt(const std::string& Str);
     virtual DWORD64 ConvertStringToInt(const char* Str);
+    virtual DWORD64 ConvertStringToInt(const std::string_view& Str);
 
     virtual std::string  GetEndLineChars();
     virtual std::string const& GetLongNamePrefix();

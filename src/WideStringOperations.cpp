@@ -57,6 +57,12 @@ INT WideStringOperations::StrCaseInsensitiveCmp(const WCHAR* pLhsStr, const WCHA
     return _wcsicmp(pLhsStr, pRhsStr);
 }
 
+
+INT WideStringOperations::StrNCaseInsensitiveCmp(const WCHAR* pLhsStr, const WCHAR* pRhsStr, size_t Count) const
+{
+    return _wcsnicmp(pLhsStr, pRhsStr, Count);
+}
+
 std::wstring WideStringOperations::ConvertDateToString(const SYSTEMTIME& DateTime)
 {
     constexpr USHORT BufLen = 11;
@@ -142,6 +148,23 @@ DWORD64 WideStringOperations::ConvertStringToInt(const std::wstring& Str)
 DWORD64 WideStringOperations::ConvertStringToInt(const WCHAR* Str)
 {
     return _wtoi64(Str);
+}
+
+DWORD64 WideStringOperations::ConvertStringToInt(const std::wstring_view& Str)
+{
+    DWORD64 Value = 0;
+
+    for (WCHAR Ch : Str)
+    {
+        if (Ch < L'0' || Ch > L'9')
+        {
+            break;
+        }
+
+        Value = Value * 10 + (DWORD64)(Ch - L'0');
+    }
+
+    return Value;
 }
 
 std::wstring WideStringOperations::GetEndLineChars()

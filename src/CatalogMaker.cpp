@@ -12,6 +12,7 @@
 #include "wcxapi.h"
 #include "resource.h" 
 
+#include <memory>
 #include <string>
 #include "stdio.h"
 #include "locale.h"
@@ -32,11 +33,11 @@
 using namespace std;
 
 
-typedef struct _TReaderDesc {
+struct TReaderDesc {
     BOOL isUnicode;
-    CatalogReader<char, std::string>   *pReaderA;
-    CatalogReader<WCHAR, std::wstring> *pReaderW;
-} TReaderDesc;
+    std::unique_ptr<CatalogReader<char, std::string>>   pReaderA;
+    std::unique_ptr<CatalogReader<WCHAR, std::wstring>> pReaderW;
+};
 
 TReaderDesc g_CatalogReaderDesc;
 
@@ -209,7 +210,7 @@ BOOL SetupConfigFileName()
 ------------------------------------------------------------------------------
     Description:
                 Converts file mask from config param to wild card as
-                regular expression 
+                regular expression
 
     Arguments:
                 none
@@ -226,8 +227,7 @@ std::wstring GetWildCardAsRegexW()
     MultiByteToWideChar(CP_ACP, 0, g_ViewParam.sFileTypes, -1, WildCardPatternWChar, MASK_LIST_LENGTH);
 
     std::wstring WildCardPattern(WildCardPatternWChar);
-    ConvertWildCardToRegexW(WildCardPattern);
-    return WildCardPattern;
+    return ConvertWildCardToRegex<WCHAR>(WildCardPattern);
 }
 
 /*****************************************************************************
@@ -349,8 +349,8 @@ PackFiles(
 
     try
     {
-        string WildCardPattern(g_ViewParam.sFileTypes);
-        ConvertWildCardToRegexA(WildCardPattern);
+        string_view mask(g_ViewParam.sFileTypes, strlen(g_ViewParam.sFileTypes));
+        auto WildCardPattern = ConvertWildCardToRegex<char>(mask);
         basic_regex<char> WildCardAsRegex(WildCardPattern, std::regex_constants::icase);
 
         AnsiStringOperations ops;
@@ -408,6 +408,7 @@ PackFilesW(
     try
     {
         std::basic_regex<WCHAR> WildCardAsRegex(GetWildCardAsRegexW(), std::regex_constants::icase);
+
         WideStringOperations ops;
 
         FileList<WCHAR, std::wstring> list(AddList, SrcPath, &ops, WildCardAsRegex);
@@ -507,8 +508,8 @@ OpenArchive(
 
     static AnsiStringOperations ops;
     g_CatalogReaderDesc.isUnicode = false;
-    g_CatalogReaderDesc.pReaderW = nullptr;
-    g_CatalogReaderDesc.pReaderA = new CatalogReader<char, string>(CatalogFile, &ops);
+    g_CatalogReaderDesc.pReaderW.reset();
+    g_CatalogReaderDesc.pReaderA = std::make_unique<CatalogReader<char, string>>(CatalogFile, &ops);
 
     return CatalogFile;
 }
@@ -559,17 +560,19 @@ OpenArchiveW(
     if (FileType == FileEncoding::FE_UNICODE)
     {
         g_CatalogReaderDesc.isUnicode = true;
-        g_CatalogReaderDesc.pReaderA = nullptr;
-        g_CatalogReaderDesc.pReaderW = new CatalogReader<WCHAR, wstring>(CatalogFile, &opsW);
+        g_CatalogReaderDesc.pReaderA.reset();
+        g_CatalogReaderDesc.pReaderW = std::make_unique<CatalogReader<WCHAR, wstring>>(CatalogFile, &opsW);
     }
     else if (FileType == FileEncoding::FE_ANSI)
     {
         g_CatalogReaderDesc.isUnicode = false;
-        g_CatalogReaderDesc.pReaderW = nullptr;
-        g_CatalogReaderDesc.pReaderA = new CatalogReader<char, string>(CatalogFile, &opsA);
+        g_CatalogReaderDesc.pReaderW.reset();
+        g_CatalogReaderDesc.pReaderA = std::make_unique<CatalogReader<char, string>>(CatalogFile, &opsA);
     }
     else
     {
+        // the file is not a file list, so its descriptor is not needed
+        CloseHandle(CatalogFile);
         ArchiveData->OpenResult = E_BAD_ARCHIVE;
         return 0;
     }
@@ -1007,17 +1010,8 @@ WCX_API int STDCALL
 {
     BOOL rv = CloseHandle( hArcData );
 
-    if (g_CatalogReaderDesc.pReaderW != nullptr)
-    {
-        delete g_CatalogReaderDesc.pReaderW;
-        g_CatalogReaderDesc.pReaderW = nullptr;
-    }
-    
-    if (g_CatalogReaderDesc.pReaderA != nullptr)
-    {
-        delete g_CatalogReaderDesc.pReaderA;
-        g_CatalogReaderDesc.pReaderA = nullptr;
-    }
+    g_CatalogReaderDesc.pReaderW.reset();
+    g_CatalogReaderDesc.pReaderA.reset();
 
     return rv != FALSE ? SUCCESS : E_ECLOSE;
 }

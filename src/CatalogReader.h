@@ -1,29 +1,47 @@
 #pragma once
 
+#include <cstring>
+#include <memory>
+#include <optional>
 #include <string>
 
 #include "windows.h"
 
 #include "GlobalVars.h"
-#include "SupportFunc.h"
 #include "IStringOperations.h"
+#include "ICatalogLineParser.h"
+#include "CatalogFormatDetector.h"
+#include "CatalogLineParserFactory.h"
 
+/*****************************************************************************
+    Class:       CatalogReader
+------------------------------------------------------------------------------
+    Description:
+                Reads a catalog file created by the plugin and produces file
+                descriptors one by one. The format of the file is detected by
+                its content (see CatalogFormatDetector) and lines are parsed by
+                a parser of the detected format (see ICatalogLineParser).
+
+    Template parameters:
+                TChar   - char type (char or WCHAR)
+                TString - string type (std::string or std::wstring)
+
+*****************************************************************************/
 template <typename TChar, typename TString>
 class CatalogReader
 {
-private: 
-
-    enum class State {
-        READ_HEADER,
-        READ_DELIMITER_LINE,
-        READ_CONTENT
-    }
+private:
 
     // Buffer size in characters
     static const USHORT TEXT_LINE_LENGTH = 1000;
 
-    // Max number of data columns in a file list
-    static const USHORT LIST_COLUMN_NUMBER = 6;
+    // Shows what line of the catalog is expected by the reader.
+    // The format of the file is detected by its first two lines.
+    enum class State {
+        READ_FIRST_LINE,
+        READ_SECOND_LINE,
+        READ_CONTENT
+    };
 
     // Descriptor of catalog file
     HANDLE _CatalogFile;
@@ -51,118 +69,90 @@ private:
     // Shows if we need to read from file more data
     bool		_bNeedData = true;
 
-    // Shows if we read header lines or content
-    State		_State = State::READ_HEADER;
+    State		_State = State::READ_FIRST_LINE;
 
     // Number of read chars from catalog file
     DWORD		_ReturnedLength = 0;
     TFileInfo<TChar> _CurrentFileInfo = { 0 };
 
-    using TColumnHandlerPtr = void (CatalogReader::*)(TChar* pStr, USHORT Width, TFileInfo<TChar>& FileInfo);
-    
-    // Describes layout of a column in a list
-    struct TColumnInfo 
-    {
-        // start position of a column inside row
-        USHORT              StartIdx;
+    // First line of the catalog. It is kept until the format is detected.
+    TString		_FirstLine;
 
-        // width of a column (how many chars we should read from StartIdx)
-        USHORT              Width;
-    };
+    // Parser of the detected format of the catalog
+    std::unique_ptr<ICatalogLineParser<TChar, TString>> _pLineParser;
 
-    // Contains layout of all columns in a list
-    TColumnInfo _ListInfo[LIST_COLUMN_NUMBER] = {0};
-
-    // Contains parsing functions for each column
-    TColumnHandlerPtr _ColumnHandlers[LIST_COLUMN_NUMBER] = {nullptr};
+    // Detects the format of the catalog by its first lines
+    CatalogFormatDetector<TChar, TString> _FormatDetector;
 
 public:
-    
-    CatalogReader(HANDLE CatalogFileHandle, IStringOperations<TChar, TString> *pOps) 
-        : _CatalogFile(CatalogFileHandle), _pStringOperations(pOps)
+
+    CatalogReader(HANDLE CatalogFileHandle, IStringOperations<TChar, TString> *pOps)
+        : _CatalogFile(CatalogFileHandle)
+        , _pStringOperations(pOps)
+        , _FormatDetector(pOps)
     {
     }
 
     virtual ~CatalogReader()
-    {}
+    {
+    }
 
     int ReadNext(TFileInfo<TChar>& FileInfo)
     {
-        TString delimiters;
-        TChar* token;
-        int	rv;
-        USHORT  len;
-
         memset(&FileInfo, 0, sizeof(FileInfo));
-        delimiters += '\n';
 
+        // Cycle is used to parse header (possibly two lines) and get first line of the content
         while (1)
         {
-            // if we don't have data for analyse
-            // we should read next block
-            if (_bNeedData)
-            {
-                rv = ReadDataBlock();
+            TChar* pLine = nullptr;
+            int rv = ReadNextLine(pLine);
 
-                if (rv != SUCCESS)
+            if (rv != SUCCESS)
+            {
+                // the catalog can contain a header only
+                if (rv == E_END_ARCHIVE && _State == State::READ_SECOND_LINE)
                 {
-                    return(rv);
+                    return SelectFormat(nullptr) ? E_END_ARCHIVE : E_BAD_ARCHIVE;
                 }
 
-                _bNeedData = false;
+                return rv;
             }
 
-            // get next string from read buffer
-            token = _pStringOperations->StrTok(&_pBuf[_iReadPos], delimiters.c_str());
-
-            // if there is no data for analyse 
-            // then we should read next block
-            if (token == nullptr)
+            // the first line is kept until the format of the catalog is detected
+            if (_State == State::READ_FIRST_LINE)
             {
-                _bNeedData = true;
-                _iReadPos = 0;
-                _iWritePos = 0;
+                _FirstLine = pLine;
+                _State = State::READ_SECOND_LINE;
                 continue;
             }
 
-            // change read position in the buffer
-            len = (USHORT)_pStringOperations->StrLen(token);
-            _iReadPos += len + 1;
-
-            // is it the end of read data block?
-            // first condition to find the end of file - every token must have 0x0D at the end 
-            // except last one It is needed to skip "total files and size" string
-            // second condition to find end of current block of data
-            if (token[len - 1] != 0x0D || _iReadPos > _ReturnedLength + _iWritePos)
+            if (_State == State::READ_SECOND_LINE)
             {
-                // if token is not complete string
-                // we should store this token and read next block
-                memcpy(_pBuf, token, len * sizeof(TChar));
-                _iWritePos = len;
-                _iReadPos = 0;
-                _bNeedData = true;
-                continue;
-            }
-
-            // skip empty strings
-            if (len == 1 && token[0] == 0x0D)
-            {
-                continue;
-            }
-
-            // Analyse string if it is correct
-            if (_State == State::READ_HEADER || _State == State::READ_DELIMITER_LINE)
-            {
-                if (ParseListHeader(token) == false)
+                if (!SelectFormat(pLine))
                 {
                     return E_BAD_ARCHIVE;
                 }
+
+                if (!_pLineParser->ParseHeaderLine(_FirstLine.data()))
+                {
+                    return E_BAD_ARCHIVE;
+                }
+
+                _State = State::READ_CONTENT;
+            }
+
+            // some formats have several header lines
+            if (!_pLineParser->IsHeaderComplete())
+            {
+                if (!_pLineParser->ParseHeaderLine(pLine))
+                {
+                    return E_BAD_ARCHIVE;
+                }
+
                 continue;
             }
-            else
-            {
-                ParseListContent(token, FileInfo);
-            }
+
+            _pLineParser->ParseItemLine(pLine, FileInfo);
 
             _CurrentFileInfo = FileInfo;
 
@@ -238,14 +228,104 @@ public:
 private:
 
     /*****************************************************************************
+        Routine:     ReadNextLine
+    ------------------------------------------------------------------------------
+        Description:
+                    Reads the next complete line of a catalog file. Lines are
+                    separated with '\n' and end with '\r'. A line which has no
+                    '\r' at the end is incomplete: it can be the last line of
+                    the catalog file (see TextLineGenerator::GetFooterLine) or
+                    it can be read partly, so it is stored to be continued.
+
+        Arguments:
+                    pLine - [out] pointer to the line inside the read buffer.
+                                  The line is valid until the next call.
+
+        Return Value:
+                    SUCCESS or an error code (E_END_ARCHIVE or E_EREAD)
+
+    *****************************************************************************/
+
+    int ReadNextLine(TChar*& pLine)
+    {
+        TString delimiters;
+
+        // each line is terminated with \r\n symbols
+        // \n is used as a delimiter
+        delimiters += '\n'; 
+
+        while (1)
+        {
+            // if we don't have data for analyse
+            // we should read next block
+            if (_bNeedData)
+            {
+                int rv = ReadDataBlock();
+
+                if (rv != SUCCESS)
+                {
+                    return rv;
+                }
+
+                _bNeedData = false;
+            }
+
+            // get next string from read buffer
+            // strtok will replace delimiter char with zero, 
+            // so token is null-terminated string with \r as a last char except the last line in the file
+            TChar* token = _pStringOperations->StrTok(&_pBuf[_iReadPos], delimiters.c_str());
+
+            // if there is no data for analyse 
+            // then we should read next block
+            if (token == nullptr)
+            {
+                _bNeedData = true;
+                _iReadPos = 0;
+                _iWritePos = 0;
+                continue;
+            }
+
+            // change read position in the buffer for next read line operation
+            USHORT len = (USHORT)_pStringOperations->StrLen(token);
+            _iReadPos += len + 1;
+
+            // is it the end of read data block?
+            // first condition to find the end of file - every token must have 0x0D ('\r') at the end
+            // except last one It is needed to skip "total files and size" string
+            // second condition to find end of current block of data
+            if (token[len - 1] != '\r' || _iReadPos > _ReturnedLength + _iWritePos)
+            {
+                // if token is not complete string
+                // we should store this token and read next block
+                memcpy(_pBuf, token, len * sizeof(TChar));
+                _iWritePos = len;
+                _iReadPos = 0;
+                _bNeedData = true;
+                continue;
+            }
+
+            // skip empty strings
+            if (len == 1 && token[0] == '\r')
+            {
+                continue;
+            }
+
+            pLine = token;
+
+            return SUCCESS;
+        }
+    }
+
+    /*****************************************************************************
         Routine:     ReadDataBlock
     ------------------------------------------------------------------------------
         Description:
+                    Reads the next block of a catalog file to the buffer
 
         Arguments:
 
         Return Value:
-
+                    SUCCESS or an error code (E_END_ARCHIVE or E_EREAD)
 
     *****************************************************************************/
 
@@ -279,6 +359,37 @@ private:
         return SUCCESS;
     }
 
+    /*****************************************************************************
+        Routine:     SelectFormat
+    ------------------------------------------------------------------------------
+        Description:
+                    Detects the format of a catalog file by its first lines and
+                    creates a parser of this format. The first line is passed to
+                    the parser as the first header line
+
+        Arguments:
+                    pSecondLine - [in] second line of the file or nullptr if the
+                                       file contains a header only
+
+        Return Value:
+                    true  - the format is recognized and the parser is created
+                    false - the file is not a file list
+
+    *****************************************************************************/
+
+    bool SelectFormat(const TChar* pSecondLine)
+    {
+        const std::optional<CatalogFormat> Format = _FormatDetector.Detect(_FirstLine.c_str(), pSecondLine);
+
+        if (!Format.has_value())
+        {
+            return false;
+        }
+
+        _pLineParser = CatalogLineParserFactory<TChar, TString>::Create(Format.value(), _pStringOperations);
+
+        return _pLineParser != nullptr;
+    }
 
     /*****************************************************************************
     Routine:     GetShortDirName
@@ -342,611 +453,4 @@ private:
         
         return 0;
     }
-
-    /*****************************************************************************
-        Routine:     ParseListHeader
-    ------------------------------------------------------------------------------
-        Description:
-                    Analyse header of list file and fill array of column
-                    descriptors which will use to read list file on the next steps
-
-        Arguments:
-                    pStr	-	pointer to string from list file
-
-        Return Value:
-                    If this string matches list file format than TRUE
-                    will be returned
-
-    *****************************************************************************/
-
-    bool ParseListHeader(TChar* pStr)
-    {
-        TChar* Offset;
-
-        if (_State == State::READ_HEADER) // first line of the header
-        {
-            //======= find and handle column "File name" ============
-            Offset = _pStringOperations->StrStr(pStr, _pStringOperations->FILE_NAME_COLUMN);
-
-            if (Offset == nullptr || Offset != pStr)
-            {
-                return false;
-            }
-
-            _ListInfo[COL_NAME].StartIdx = 1;
-            _ColumnHandlers[COL_NAME] = &CatalogReader::ParseFileNameColumn;
-
-            //======= find and handle column "Ext" ============
-            Offset = _pStringOperations->StrStr(pStr, _pStringOperations->EXT_COLUMN);
-
-            _ListInfo[COL_EXT].StartIdx =
-                Offset ?
-                (USHORT)(Offset - pStr + 1) :
-                0;
-
-            _ColumnHandlers[COL_EXT] = &CatalogReader::ParseExtColumn;
-
-            //======= find and handle column "Size" ============
-            Offset = _pStringOperations->StrStr(pStr, _pStringOperations->SIZE_COLUMN);
-
-            _ListInfo[COL_SIZE].StartIdx =
-                Offset ?
-                (USHORT)(Offset - pStr + 1) :
-                0;
-
-            _ColumnHandlers[COL_SIZE] = &CatalogReader::ParseSizeColumn;
-
-            //======= find and handle column "Date" ============
-            Offset = _pStringOperations->StrStr(pStr, _pStringOperations->DATE_COLUMN);
-
-            _ListInfo[COL_DATE].StartIdx =
-                Offset ?
-                (USHORT)(Offset - pStr + 1) :
-                0;
-
-            _ColumnHandlers[COL_DATE] = &CatalogReader::ParseDateColumn;
-
-            //======= find and handle column "Time" ============
-            Offset = _pStringOperations->StrStr(pStr, _pStringOperations->TIME_COLUMN);
-
-            _ListInfo[COL_TIME].StartIdx =
-                Offset ?
-                (USHORT)(Offset - pStr + 1) :
-                0;
-
-            _ColumnHandlers[COL_TIME] = &CatalogReader::ParseTimeColumn;
-
-            //======= find and handle column "Attr" ============
-            Offset = _pStringOperations->StrStr(pStr, _pStringOperations->ATTR_COLUMN);
-
-            _ListInfo[COL_ATTR].StartIdx =
-                Offset ?
-                (USHORT)(Offset - pStr + 1) :
-                0;
-
-            _ColumnHandlers[COL_ATTR] = &CatalogReader::ParseAttrColumn;
-
-            _State = State::READ_DELIMITER_LINE;
-
-        } else if (_State == State::READ_DELIMITER_LINE) {
-            // second and the last line of the header
-
-            // wrong file
-            if (_ListInfo[COL_NAME].StartIdx == 0)
-                return false;
-
-            TChar* pColEnd = nullptr;
-
-            // Skip last column Attr, because its width always constant
-            for (uint8_t col = 0; col < 5; ++col)
-            {
-                if (_ListInfo[col].StartIdx)
-                {
-                    pColEnd = const_cast<TChar*>(_pStringOperations->StrChr(&pStr[_ListInfo[col].StartIdx - 1], ' '));
-                    if (pColEnd == nullptr) return false;
-                    _ListInfo[col].Width = static_cast<USHORT>(pColEnd - &pStr[_ListInfo[col].StartIdx - 1]);
-                }
-            }
-
-            _ListInfo[COL_ATTR].Width = 4;
-            _State = State::READ_CONTENT;
-        }
-
-        return true;
-    }
-
-    /*****************************************************************************
-        Routine:     ParseListContent
-    ------------------------------------------------------------------------------
-        Description: Analyse one item from list file by using header information
-
-        Arguments:
-                pStr	    -	pointer to string for analyse
-                FileInfo	-	[out] pointer to structure describing file in the string
-
-        Return Value:
-                None
-
-    *****************************************************************************/
-
-    void ParseListContent(TChar* pStr, TFileInfo<TChar>& FileInfo)
-    {
-        // we don't know what colomns exist so we have to check all descriptors
-        for (int i = 0; i < LIST_COLUMN_NUMBER; i++)
-        {
-            // if the column is present than run the handler function
-            if (_ListInfo[i].StartIdx)
-            {
-                (this->*_ColumnHandlers[i])(&pStr[_ListInfo[i].StartIdx - 1], _ListInfo[i].Width, FileInfo);
-            }
-        }
-
-        return;
-    }
-
-    /*****************************************************************************
-        Routine:     ParseFileNameColumn
-    ------------------------------------------------------------------------------
-        Description:
-                    Extract file name from file list item
-
-        Arguments:
-                    pStr     - pointer to file list item
-                    Width    - column width 
-                    FileInfo - [out] pointer to structure describing file in the string
-                    
-        Return Value:
-
-    *****************************************************************************/
-
-    void ParseFileNameColumn(TChar* pStr, USHORT Width, TFileInfo<TChar>& FileInfo)
-    {
-        if (pStr == nullptr)
-        {
-            return;
-        }
-
-        int len = (int) _pStringOperations->StrLen(pStr);
-
-        // if pStr is wrong or pStr is directory 
-        // then we should correct StrLen
-
-        // we can read wrong file which contains phrase "File name" in the first line and at first position 
-        // In this case StrLen may be wrong
-
-        // if pStr is directory we should correct length because dir name has 
-        // longer length than column width It is correct situation
-
-        if (Width < len && pStr[len - 2] != '\\')
-        {
-            len = Width;
-        }
-
-        if (len > PATH_LENGTH)
-        {
-            len = PATH_LENGTH;
-        }
-
-        DelSpacesAroundStr<TChar>(FileInfo.Name, pStr, len);
-
-        if (FileInfo.Name[_pStringOperations->StrLen(FileInfo.Name) - 1] == '\\')
-        {
-            FileInfo.Attr |= 0x10;
-        }
-
-    }
-
-    /*****************************************************************************
-        Routine:     ParseExtColumn
-    ------------------------------------------------------------------------------
-        Description:
-                    Extract file extension from file list item
-
-        Arguments:
-                    pStr     - pointer to file list item
-                    Width    - column width 
-                    FileInfo - [out] pointer to structure describing file in the string
-
-        Return Value:
-
-    *****************************************************************************/
-
-    void ParseExtColumn(TChar* pStr, USHORT Width, TFileInfo<TChar>& FileInfo)
-    {
-        TChar pExt[256];
-        TString delimiters;
-
-        delimiters += '.';
-
-        if (pStr == nullptr)
-        {
-            return;
-        }
-
-        int len = (int) _pStringOperations->StrLen(pStr);
-
-        if (Width < len)
-        {
-            len = Width;
-        }
-
-        DelSpacesAroundStr<TChar>(pExt, pStr, len);
-
-        // if file extension is not empty
-        if (_pStringOperations->StrLen(pExt))
-        {
-            _pStringOperations->StrCat(FileInfo.Name, delimiters.c_str());
-            _pStringOperations->StrCat(FileInfo.Name, pExt);
-        }
-    }
-
-    /*****************************************************************************
-        Routine:     ParseSizeColumn
-    ------------------------------------------------------------------------------
-        Description:
-                    Extract file size from file list item
-
-        Arguments:
-                    pStr     - pointer to file list item
-                    Width    - column width
-                    FileInfo - [out] pointer to structure describing file in the string
-
-        Return Value:
-
-    *****************************************************************************/
-
-    void ParseSizeColumn(TChar* pStr, USHORT Width, TFileInfo<TChar>& FileInfo)
-    {
-        TChar* token;
-        TString Result;
-        TChar Source[20];
-        TString delimiters;
-
-        delimiters += ',';
-
-        if (pStr == nullptr)
-        {
-            return;
-        }
-
-        DelSpacesAroundStr<TChar>(Source, pStr, Width);
-
-        if (!IsFileSize(Source))
-        {
-            return;
-        }
-
-        token = _pStringOperations->StrTok(Source, delimiters.c_str());
-
-        while (token != nullptr)
-        {
-            Result += token;
-            token = _pStringOperations->StrTok(NULL, delimiters.c_str());
-        }
-
-        FileInfo.iSize = _pStringOperations->ConvertStringToInt(Result);
-        return;
-    }
-
-    /*****************************************************************************
-    Routine:     ParseDateColumn
-    ------------------------------------------------------------------------------
-        Description:
-                    Extract file date from file list item
-
-        Arguments:
-                    pStr     - pointer to file list item
-                    Width    - column width
-                    FileInfo - [out] pointer to structure describing file in the string
-
-        Return Value:
-
-    *****************************************************************************/
-    
-    void ParseDateColumn(TChar* pStr, USHORT Width, TFileInfo<TChar>& FileInfo)
-    {
-        TChar* token;
-        TChar Source[20];
-        TString delimiters;
-
-        delimiters += '.';
-
-        if (pStr == nullptr)
-        {
-            return;
-        }
-
-        memcpy(Source, pStr, Width * sizeof(TChar));
-        Source[Width] = 0;
-
-        if (!IsFileDate(Source))
-        {
-            return;
-        }
-
-        token = _pStringOperations->StrTok(Source, delimiters.c_str());
-
-        if (token)
-        {
-            FileInfo.Day = (DWORD) _pStringOperations->ConvertStringToInt(token);
-            token = _pStringOperations->StrTok(NULL, delimiters.c_str());
-        }
-
-        if (token)
-        {
-            FileInfo.Month = (DWORD)_pStringOperations->ConvertStringToInt(token) - 1;
-            token = _pStringOperations->StrTok(NULL, delimiters.c_str());
-        }
-
-        if (token)
-        {
-            FileInfo.Year = (DWORD)_pStringOperations->ConvertStringToInt(token) - 1900;
-        }
-
-        return;
-    }
-
-    /*****************************************************************************
-    Routine:     ParseTimeColumn
-    ------------------------------------------------------------------------------
-        Description:
-                    Extract file time from file list item
-
-        Arguments:
-                    pStr     - pointer to file list item
-                    Width    - column width
-                    FileInfo - [out] pointer to structure describing file in the string
-
-        Return Value:
-
-    *****************************************************************************/
-    
-    void ParseTimeColumn(TChar* pStr, USHORT Width, TFileInfo<TChar>& FileInfo)
-    {
-        TChar* token;
-        TChar Source[20];
-        TString delimiters;
-
-        delimiters += ':';
-        delimiters += '.';
-
-        if (pStr == nullptr)
-            return;
-
-        memcpy(Source, pStr, Width * sizeof(TChar));
-        Source[Width] = 0;
-
-        if (!IsFileTime(Source))
-            return;
-
-        token = _pStringOperations->StrTok(Source, delimiters.c_str());
-
-        if (token)
-        {
-            FileInfo.Hour = (DWORD) _pStringOperations->ConvertStringToInt(token);
-            token = _pStringOperations->StrTok(NULL, delimiters.c_str());
-        }
-
-        if (token)
-        {
-            FileInfo.Minute = (DWORD) _pStringOperations->ConvertStringToInt(token);
-            token = _pStringOperations->StrTok(NULL, delimiters.c_str());
-        }
-
-        if (token)
-        {
-            FileInfo.Second = (DWORD) _pStringOperations->ConvertStringToInt(token);
-        }
-
-        return;
-    }
-
-    /*****************************************************************************
-    Routine:     ParseAttrColumn
-    ------------------------------------------------------------------------------
-        Description:
-                    Extract file attributes from file list item
-
-        Arguments:
-                    pStr     - pointer to file list item
-                    Width    - column width
-                    FileInfo - [out] pointer to structure describing file in the string
-
-        Return Value:
-
-    *****************************************************************************/
-    
-    void ParseAttrColumn(TChar* pStr, USHORT Width, TFileInfo<TChar>& FileInfo)
-    {
-        DWORD Result = 0;
-        TChar Source[20];
-
-        if (pStr == nullptr)
-        {
-            return;
-        }
-
-        // get value of attributes from the string
-        memcpy(Source, pStr, Width * sizeof(TChar));
-        Source[Width] = 0;
-
-        // test if the substring is attributes
-        if (!IsFileAttr(Source))
-        {
-            return;
-        }
-
-        // analyse attr substring
-        for (int i = 0; i < 4; i++)
-        {
-            switch (pStr[i])
-            {
-            case 'a':
-                Result |= 0x20;
-                break;
-
-            case 'h':
-                Result |= 0x02;
-                break;
-
-            case 'r':
-                Result |= 0x01;
-                break;
-
-            case 's':
-                Result |= 0x04;
-                break;
-            }
-        }
-
-        FileInfo.Attr |= Result;
-        return;
-    }
-
-    /*****************************************************************************
-        Routine:     IsFileDate
-    ------------------------------------------------------------------------------
-        Description:
-                    Determines if pStr is file date
-
-        Arguments:
-                    pStr	- pointer to string
-
-        Return Value:
-
-    *****************************************************************************/
-
-    bool IsFileDate(TChar* pStr)
-    {
-        if (pStr == nullptr)
-        {
-            return false;
-        }
-
-        //if ( !strchr( pStr, '/' ) )	
-        //	Result = FALSE;
-
-        if (!iswdigit(pStr[0])
-            || !iswdigit(pStr[1])
-            || !iswdigit(pStr[3])
-            || !iswdigit(pStr[4])
-            || !iswdigit(pStr[6])
-            || !iswdigit(pStr[7])
-            || !(pStr[2] == '.')
-            || !(pStr[5] == '.'))
-        {
-            return false;
-        }
-
-        return true;
-    }
-
-    /*****************************************************************************
-        Routine:     IsFileTime
-    ------------------------------------------------------------------------------
-        Description:
-                    Determines if pStr is file time
-
-        Arguments:
-                    pStr	- pointer to string
-
-        Return Value:
-
-    *****************************************************************************/
-
-    bool IsFileTime(TChar* pStr)
-    {
-        if (pStr == nullptr)
-        {
-            return false;
-        }
-
-        if (_pStringOperations->StrChr(pStr, ':') && !_pStringOperations->StrChr(pStr, '\\'))
-        {
-            return true;
-        }
-
-        return false;
-    }
-
-    /*****************************************************************************
-        Routine:     IsFileAttr
-    ------------------------------------------------------------------------------
-        Description:
-                    Determines if pStr is file attributes
-
-        Arguments:
-                    pStr	- pointer to string
-
-        Return Value:
-
-    *****************************************************************************/
-
-    bool IsFileAttr(TChar* pStr)
-    {
-        if (pStr == nullptr)
-        {
-            return false;
-        }
-
-        if (_pStringOperations->StrLen(pStr) == 4)
-        {
-            for (int i = 0; i < 4; i++)
-                if (pStr[i] != 'r' &&
-                    pStr[i] != 'a' &&
-                    pStr[i] != 'h' &&
-                    pStr[i] != 's' &&
-                    pStr[i] != '-'
-                    )
-                {
-                    return false;
-                }
-        }
-        else
-        {
-            return false;
-        }
-        
-        return true;
-    }
-
-    /*****************************************************************************
-        Routine:     IsFileSize
-    ------------------------------------------------------------------------------
-        Description:
-                    Determines if pStr is file size
-
-        Arguments:
-                    pStr	- pointer to string
-
-        Return Value:
-
-    *****************************************************************************/
-
-    bool IsFileSize(TChar *pStr)
-    {
-        UINT Len = (UINT)_pStringOperations->StrLen(pStr);
-        UINT i;
-
-        if (pStr == nullptr)
-        {
-            return false;
-        }
-
-        for (i = 0; i < Len; i++)
-        {
-            if (!(iswdigit(pStr[i]) || pStr[i] == ','))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
 };
-
-
-
-
-

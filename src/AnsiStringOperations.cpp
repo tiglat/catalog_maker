@@ -73,6 +73,12 @@ INT AnsiStringOperations::StrCaseInsensitiveCmp(const char* pLhsStr, const char*
 }
 
 
+INT AnsiStringOperations::StrNCaseInsensitiveCmp(const char* pLhsStr, const char* pRhsStr, size_t Count) const
+{
+    return _strnicmp(pLhsStr, pRhsStr, Count);
+}
+
+
 std::string AnsiStringOperations::ConvertDateToString(const SYSTEMTIME& DateTime)
 {
     const USHORT BufLen = 13;
@@ -161,6 +167,23 @@ DWORD64 AnsiStringOperations::ConvertStringToInt(const std::string& Str)
 DWORD64 AnsiStringOperations::ConvertStringToInt(const char* Str)
 {
     return _atoi64(Str);
+}
+
+DWORD64 AnsiStringOperations::ConvertStringToInt(const std::string_view& Str)
+{
+    DWORD64 Value = 0;
+
+    for (char Ch : Str)
+    {
+        if (Ch < '0' || Ch > '9')
+        {
+            break;
+        }
+
+        Value = Value * 10 + (DWORD64)(Ch - '0');
+    }
+
+    return Value;
 }
 
 std::string AnsiStringOperations::GetEndLineChars()

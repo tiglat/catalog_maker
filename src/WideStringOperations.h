@@ -2,6 +2,7 @@
 
 #include "windows.h"
 #include <string>
+#include <string_view>
 #include "IStringOperations.h"
 
 class WideStringOperations : public IStringOperations<WCHAR, std::wstring>
@@ -13,6 +14,7 @@ public:
     virtual const WCHAR* StrRChr(const WCHAR* pStr, WCHAR ch) const;
     virtual UINT StrNChr(const WCHAR* pStr, const WCHAR ch) const;
     virtual INT StrCaseInsensitiveCmp(const WCHAR* pLhsStr, const WCHAR* pRhsStr) const;
+    virtual INT StrNCaseInsensitiveCmp(const WCHAR* pLhsStr, const WCHAR* pRhsStr, size_t Count) const;
     virtual WCHAR* StrTok(WCHAR* strToken, const WCHAR* strDelimit);
     virtual WCHAR* StrCpy(WCHAR* destination, const WCHAR* source);
     virtual WCHAR* StrCat(WCHAR* destination, const WCHAR* source);
@@ -27,6 +29,7 @@ public:
     virtual std::wstring ConvertIntToString(DWORD num);
     virtual DWORD64 ConvertStringToInt(const std::wstring& Str);
     virtual DWORD64 ConvertStringToInt(const WCHAR* Str);
+    virtual DWORD64 ConvertStringToInt(const std::wstring_view& Str);
 
     virtual std::wstring GetEndLineChars();
     virtual std::wstring const& GetLongNamePrefix();
