@@ -23,7 +23,7 @@
 *****************************************************************************/
 
 template <typename TChar, typename TString>
-class CatalogFileWriter
+class FileWriter
 {
 
     HANDLE       _hFile = INVALID_HANDLE_VALUE;
@@ -31,7 +31,7 @@ class CatalogFileWriter
 public:
     // Creates (or overwrites) the file. For UNICODE writes UTF-16LE BOM.
     // Throws CatalogFileException(E_ECREATE | E_EWRITE).
-    CatalogFileWriter(const TChar* pFileName)
+    FileWriter(const TChar* pFileName)
     {
         _hFile = Open(pFileName);
 
@@ -53,15 +53,15 @@ public:
         }
     }
 
-    ~CatalogFileWriter()
+    ~FileWriter()
     {
         Close();
     }
 
-    CatalogFileWriter(const CatalogFileWriter&) = delete;
-    CatalogFileWriter& operator=(const CatalogFileWriter&) = delete;
-    CatalogFileWriter(CatalogFileWriter&&) = delete;
-    CatalogFileWriter& operator=(CatalogFileWriter&&) = delete;
+    FileWriter(const FileWriter&) = delete;
+    FileWriter& operator=(const FileWriter&) = delete;
+    FileWriter(FileWriter&&) = delete;
+    FileWriter& operator=(FileWriter&&) = delete;
 
     void Write(const TString& Str)
     {

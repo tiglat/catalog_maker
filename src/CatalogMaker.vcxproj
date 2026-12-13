@@ -97,7 +97,7 @@
       <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;_USRDLL;CATALOGMAKER_EXPORTS;WCX_PLUGIN_EXPORTS;_CRT_SECURE_NO_DEPRECATE;_CRT_NON_CONFORMING_WCSTOK;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <Optimization>MaxSpeed</Optimization>
+      <Optimization>Disabled</Optimization>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
     </ClCompile>
     <Link>
@@ -144,7 +144,7 @@
       <PreprocessorDefinitions>_DEBUG;_WINDOWS;_USRDLL;CATALOGMAKER_EXPORTS;WCX_PLUGIN_EXPORTS;_CRT_SECURE_NO_DEPRECATE;_CRT_NON_CONFORMING_WCSTOK;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <Optimization>MaxSpeed</Optimization>
+      <Optimization>Disabled</Optimization>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
     </ClCompile>
@@ -201,10 +201,10 @@
     <ClInclude Include="AnsiStringOperations.h" />
     <ClInclude Include="CatalogFieldConverter.h" />
     <ClInclude Include="CatalogFileException.h" />
-    <ClInclude Include="CatalogFileReader.h" />
-    <ClInclude Include="CatalogFileWriter.h" />
+    <ClInclude Include="FileReader.h" />
+    <ClInclude Include="FileWriter.h" />
     <ClInclude Include="CatalogFormatDetector.h" />
-    <ClInclude Include="CatalogLineParserFactory.h" />
+    <ClInclude Include="LineParserFactory.h" />
     <ClInclude Include="CatalogReader.h" />
     <ClInclude Include="CsvLineParser.h" />
     <ClInclude Include="FileList.h" />
@@ -213,7 +213,7 @@
     <ClInclude Include="ILineGenerator.h" />
     <ClInclude Include="IStringOperations.h" />
     <ClInclude Include="ListLayout.h" />
-    <ClInclude Include="TextLineGenerator.h" />
+    <ClInclude Include="AlignedTextLineGenerator.h" />
     <ClInclude Include="CsvLineGenerator.h" />
     <ClInclude Include="resource.h" />
     <ClInclude Include="SupportFunc.h" />

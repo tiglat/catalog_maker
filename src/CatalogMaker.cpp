@@ -25,9 +25,9 @@
 #include "WideStringOperations.h"
 #include "FileList.h"
 #include "CatalogReader.h"
-#include "CatalogFileReader.h"
-#include "CatalogFileWriter.h"
-#include "TextLineGenerator.h"
+#include "FileReader.h"
+#include "FileWriter.h"
+#include "AlignedTextLineGenerator.h"
 #include "CsvLineGenerator.h"
 #include "ListLayout.h"
 
@@ -77,7 +77,7 @@ CreateLineGenerator(
             SourceFolder);
     }
 
-    return std::make_unique<TextLineGenerator<TFile, TChar, TString>>(
+    return std::make_unique<AlignedTextLineGenerator<TFile, TChar, TString>>(
         pOps,
         SourceFolder,
         Layout);
@@ -111,7 +111,7 @@ int WriteCatalog(
     const TString& SourceFolder,
     IStringOperations<TChar, TString>* pOps)
 {
-    CatalogFileWriter<TChar, TString> File(pFileName);
+    FileWriter<TChar, TString> File(pFileName);
 
     auto pLineGenerator = CreateLineGenerator<TChar, TString>(pOps, SourceFolder, List.GetLayout(), g_FormatParam.OutputFormat == CatalogFormat::FORMAT_DELIMITED);
 
@@ -446,7 +446,7 @@ OpenArchive(
     tOpenArchiveData *ArchiveData
 )
 {
-    auto pFileReader = CatalogFileReader::OpenAnsi(ArchiveData->ArcName);
+    auto pFileReader = FileReader::OpenAnsi(ArchiveData->ArcName);
 
     if (!pFileReader)
     {
@@ -484,7 +484,7 @@ OpenArchiveW(
     tOpenArchiveDataW *ArchiveData
 )
 {
-    auto pFileReader = CatalogFileReader::OpenUnicode(ArchiveData->ArcName);
+    auto pFileReader = FileReader::OpenUnicode(ArchiveData->ArcName);
 
     if (!pFileReader)
     {

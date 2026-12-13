@@ -18,8 +18,8 @@
 #define	SUCCESS				0
 #define	OPTION_PAGES		4
 #define MASK_LIST_LENGTH	50
-#define STRING_LENGTH		1000
-#define PATH_LENGTH			1000
+#define STRING_LENGTH		1024
+#define PATH_LENGTH			1024
 
 #define COL_NAME	0
 #define COL_EXT		1

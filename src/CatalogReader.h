@@ -9,11 +9,11 @@
 #include "windows.h"
 
 #include "GlobalVars.h"
-#include "CatalogFileReader.h"
+#include "FileReader.h"
 #include "IStringOperations.h"
 #include "ICatalogLineParser.h"
 #include "CatalogFormatDetector.h"
-#include "CatalogLineParserFactory.h"
+#include "LineParserFactory.h"
 
 /*****************************************************************************
     Class:       CatalogReader
@@ -47,7 +47,7 @@ private:
 
     // Reader of the catalog file. Owns the file descriptor and releases it
     // in its destructor.
-    std::unique_ptr<CatalogFileReader> _pFileReader;
+    std::unique_ptr<FileReader> _pFileReader;
 
     // Pointer to proxy class with functions for string manipulation.
     // It could be object of AnsiStringOperations or WideStringOperations class.
@@ -89,7 +89,7 @@ private:
 
 public:
 
-    CatalogReader(std::unique_ptr<CatalogFileReader> pFileReader, IStringOperations<TChar, TString> *pOps)
+    CatalogReader(std::unique_ptr<FileReader> pFileReader, IStringOperations<TChar, TString> *pOps)
         : _pFileReader(std::move(pFileReader))
         , _pStringOperations(pOps)
         , _FormatDetector(pOps)
@@ -189,12 +189,12 @@ public:
         // if file is directory copy its name 
         if (FileInfo.Attr & 0x10)
         {
-            _pStringOperations->StrNCpy(FullFileName, _DirectoryShortName, MAX_PATH);
+            _pStringOperations->StrNCpy(FullFileName, _DirectoryShortName, MaxFileNameLen);
         }
         else
         {
             // if file is file :)  build full name for that file
-            _pStringOperations->StrNCpy(FullFileName, _DirectoryShortName, MAX_PATH);
+            _pStringOperations->StrNCpy(FullFileName, _DirectoryShortName, MaxFileNameLen);
             USHORT len = static_cast<USHORT>(_pStringOperations->StrLen(FullFileName));
 
             // get short file name
@@ -387,7 +387,7 @@ private:
             return false;
         }
 
-        _pLineParser = CatalogLineParserFactory<TChar, TString>::Create(Format.value(), _pStringOperations);
+        _pLineParser = LineParserFactory<TChar, TString>::Create(Format.value(), _pStringOperations);
 
         return _pLineParser != nullptr;
     }

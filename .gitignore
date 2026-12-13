@@ -180,3 +180,6 @@
 /src/ut/.vs/CatalogReaderTests.slnx/v18/Solution.VC.db
 /src/ut/.vs/CatalogReaderTests.slnx/v18/Solution.VC.db-shm
 /src/ut/.vs/CatalogReaderTests.slnx/v18/Solution.VC.db-wal
+/.kilo/plans/1797103992338-catalogreader-gtest-plan.md
+/src/.kilo/rules/architecture.md
+/src/.kilo/rules/coding.md

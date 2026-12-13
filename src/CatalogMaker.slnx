@@ -4,4 +4,5 @@
     <Platform Name="x86" />
   </Configurations>
   <Project Path="CatalogMaker.vcxproj" Id="802bfc5c-2ee5-4351-a251-37d1aaa42292" />
+  <Project Path="ut\CatalogMakerTests.vcxproj" Id="8e7f6a5b-4c3d-4e2f-9a1b-2c3d4e5f6a7b" />
 </Solution>

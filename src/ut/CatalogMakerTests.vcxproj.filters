@@ -14,7 +14,16 @@
     <ClCompile Include="CatalogReaderTest.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="CsvLineGeneratorTest.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="AlignedTextLineGeneratorTest.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\AnsiStringOperations.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\GlobalVars.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\WideStringOperations.cpp">
@@ -23,6 +32,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="CatalogTestSupport.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="LineGeneratorTestSupport.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

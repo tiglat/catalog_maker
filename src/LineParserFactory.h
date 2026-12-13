@@ -21,7 +21,7 @@
 
 *****************************************************************************/
 template <typename TChar, typename TString>
-class CatalogLineParserFactory
+class LineParserFactory
 {
 public:
 

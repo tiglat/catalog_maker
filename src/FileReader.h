@@ -20,13 +20,13 @@
                 the file content: a Unicode path may reference an ANSI file.
 
 *****************************************************************************/
-class CatalogFileReader
+class FileReader
 {
 public:
 
     // Opens an existing file for reading using an ANSI path (CreateFileA).
     // Returns nullptr if the file cannot be opened.
-    static std::unique_ptr<CatalogFileReader> OpenAnsi(const char* pFileName)
+    static std::unique_ptr<FileReader> OpenAnsi(const char* pFileName)
     {
         return Wrap(CreateFileA(
             pFileName,
@@ -40,7 +40,7 @@ public:
 
     // Opens an existing file for reading using a Unicode path (CreateFileW).
     // Returns nullptr if the file cannot be opened.
-    static std::unique_ptr<CatalogFileReader> OpenUnicode(const WCHAR* pFileName)
+    static std::unique_ptr<FileReader> OpenUnicode(const WCHAR* pFileName)
     {
         return Wrap(CreateFileW(
             pFileName,
@@ -52,15 +52,15 @@ public:
             nullptr));
     }
 
-    ~CatalogFileReader()
+    ~FileReader()
     {
         Close();
     }
 
-    CatalogFileReader(const CatalogFileReader&) = delete;
-    CatalogFileReader& operator=(const CatalogFileReader&) = delete;
-    CatalogFileReader(CatalogFileReader&&) = delete;
-    CatalogFileReader& operator=(CatalogFileReader&&) = delete;
+    FileReader(const FileReader&) = delete;
+    FileReader& operator=(const FileReader&) = delete;
+    FileReader(FileReader&&) = delete;
+    FileReader& operator=(FileReader&&) = delete;
 
     bool IsOpen() const noexcept
     {
@@ -134,21 +134,21 @@ public:
 
 private:
 
-    explicit CatalogFileReader(HANDLE hFile) noexcept
+    explicit FileReader(HANDLE hFile) noexcept
         : _hFile(hFile)
     {
     }
 
     // Wraps a raw descriptor into an owning instance. Returns nullptr if the
     // descriptor is invalid, so callers can detect open failures.
-    static std::unique_ptr<CatalogFileReader> Wrap(HANDLE hFile)
+    static std::unique_ptr<FileReader> Wrap(HANDLE hFile)
     {
         if (hFile == INVALID_HANDLE_VALUE)
         {
             return nullptr;
         }
 
-        return std::unique_ptr<CatalogFileReader>(new CatalogFileReader(hFile));
+        return std::unique_ptr<FileReader>(new FileReader(hFile));
     }
 
     void Close() noexcept

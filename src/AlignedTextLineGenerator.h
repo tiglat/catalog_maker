@@ -24,7 +24,7 @@
 
 *****************************************************************************/
 template <typename TFile, typename TChar, typename TString>
-class TextLineGenerator : public ILineGenerator<TFile, TChar, TString>
+class AlignedTextLineGenerator : public ILineGenerator<TFile, TChar, TString>
 {
 private:
 
@@ -35,7 +35,7 @@ private:
     USHORT _DirIndent = 0;
 
 public:
-    TextLineGenerator(
+    AlignedTextLineGenerator(
         IStringOperations<TChar, TString> *pOps,
         const TString &SourceFolder,
         TListLayout Layout)

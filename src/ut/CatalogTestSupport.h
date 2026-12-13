@@ -10,7 +10,7 @@
 #include "gtest/gtest.h"
 
 #include "AnsiStringOperations.h"
-#include "CatalogFileReader.h"
+#include "FileReader.h"
 #include "CatalogReader.h"
 #include "WideStringOperations.h"
 
@@ -105,9 +105,9 @@ struct CatalogReaderTraits<char>
         return &Ops;
     }
 
-    static std::unique_ptr<CatalogFileReader> Open(const std::string& Path)
+    static std::unique_ptr<FileReader> Open(const std::string& Path)
     {
-        return CatalogFileReader::OpenAnsi(Path.c_str());
+        return FileReader::OpenAnsi(Path.c_str());
     }
 };
 
@@ -123,9 +123,9 @@ struct CatalogReaderTraits<WCHAR>
         return &Ops;
     }
 
-    static std::unique_ptr<CatalogFileReader> Open(const std::wstring& Path)
+    static std::unique_ptr<FileReader> Open(const std::wstring& Path)
     {
-        return CatalogFileReader::OpenUnicode(Path.c_str());
+        return FileReader::OpenUnicode(Path.c_str());
     }
 };
 
