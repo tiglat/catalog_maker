@@ -4,7 +4,7 @@
 
 #include "GlobalVars.h"
 #include "IStringOperations.h"
-#include "ICatalogLineParser.h"
+#include "ILineParser.h"
 #include "AlignedTextLineParser.h"
 #include "CsvLineParser.h"
 
@@ -40,7 +40,7 @@ public:
 
     *****************************************************************************/
 
-    static std::unique_ptr<ICatalogLineParser<TChar, TString>> Create(
+    static std::unique_ptr<ILineParser<TChar, TString>> Create(
         CatalogFormat Format,
         IStringOperations<TChar, TString> *pOps)
     {

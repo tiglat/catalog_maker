@@ -207,9 +207,12 @@ char* AnsiStringOperations::StrCpy(char* destination, const char* source)
     return strcpy(destination, source);
 }
 
-char* AnsiStringOperations::StrNCpy(char* destination, const char* source, UINT len)
+char* AnsiStringOperations::StrNCpy(char* dst, size_t dst_len, const char* src, size_t src_len)
 {
-    return strncpy(destination, source, len);
+    size_t size = dst_len < src_len ? dst_len : src_len;
+    memcpy(dst, src, size);
+    dst[dst_len > src_len ? size : size - 1] = 0;
+    return dst;
 }
 
 

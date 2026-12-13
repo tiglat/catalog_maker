@@ -193,9 +193,15 @@ WCHAR* WideStringOperations::StrCat(WCHAR* destination, const WCHAR* source)
     return wcscat(destination, source);
 }
 
-WCHAR* WideStringOperations::StrNCpy(WCHAR* destination, const WCHAR* source, UINT len)
+WCHAR* WideStringOperations::StrNCpy(WCHAR* dst, size_t dst_len, const WCHAR* src, size_t src_len)
 {
-    return wcsncpy(destination, source, len);
+    size_t src_size = src_len << 2;
+    size_t dst_size = dst_len << 2;
+
+    size_t size = dst_size < src_size ? dst_size : src_size;
+    memcpy(dst, src, size);
+    dst[dst_size > src_size ? size : size - 1] = 0;
+    return dst;
 }
 
 WCHAR* WideStringOperations::StrNCat(WCHAR* destination, const WCHAR* source, UINT len)

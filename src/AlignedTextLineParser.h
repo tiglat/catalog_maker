@@ -7,7 +7,7 @@
 
 #include "GlobalVars.h"
 #include "IStringOperations.h"
-#include "ICatalogLineParser.h"
+#include "ILineParser.h"
 #include "CatalogFieldConverter.h"
 
 /*****************************************************************************
@@ -25,7 +25,7 @@
 
 *****************************************************************************/
 template <typename TChar, typename TString>
-class AlignedTextLineParser : public ICatalogLineParser<TChar, TString>
+class AlignedTextLineParser : public ILineParser<TChar, TString>
 {
 private:
 

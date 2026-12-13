@@ -64,7 +64,7 @@ public:
     virtual TChar* StrCat(TChar* destination, const TChar* source) = 0;
     virtual TChar* StrStr(const TChar* destination, const TChar* source) = 0;
 
-    virtual TChar* StrNCpy(TChar* destination, const TChar* source, UINT len) = 0;
+    virtual TChar* StrNCpy(TChar* dst, size_t dst_len, const TChar* src, size_t src_len) = 0;
     virtual TChar* StrNCat(TChar* destination, const TChar* source, UINT len) = 0;
 
     virtual TString ConvertDateToString(const SYSTEMTIME& DateTime) = 0;

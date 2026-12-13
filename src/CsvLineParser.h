@@ -8,7 +8,7 @@
 
 #include "GlobalVars.h"
 #include "IStringOperations.h"
-#include "ICatalogLineParser.h"
+#include "ILineParser.h"
 #include "CatalogFieldConverter.h"
 
 /*****************************************************************************
@@ -27,7 +27,7 @@
 
 *****************************************************************************/
 template <typename TChar, typename TString>
-class CsvLineParser : public ICatalogLineParser<TChar, TString>
+class CsvLineParser : public ILineParser<TChar, TString>
 {
 private:
 

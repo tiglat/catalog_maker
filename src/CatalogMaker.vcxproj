@@ -209,7 +209,7 @@
     <ClInclude Include="CsvLineParser.h" />
     <ClInclude Include="FileList.h" />
     <ClInclude Include="GlobalVars.h" />
-    <ClInclude Include="ICatalogLineParser.h" />
+    <ClInclude Include="ILineParser.h" />
     <ClInclude Include="ILineGenerator.h" />
     <ClInclude Include="IStringOperations.h" />
     <ClInclude Include="ListLayout.h" />

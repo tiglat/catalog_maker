@@ -20,7 +20,7 @@ public:
     virtual WCHAR* StrCat(WCHAR* destination, const WCHAR* source);
     virtual WCHAR* StrStr(const WCHAR* destination, const WCHAR* source);
 
-    virtual WCHAR* StrNCpy(WCHAR* destination, const WCHAR* source, UINT len);
+    virtual WCHAR* StrNCpy(WCHAR* dst, size_t dst_len, const WCHAR* src, size_t src_len);
     virtual WCHAR* StrNCat(WCHAR* destination, const WCHAR* source, UINT len);
 
     virtual std::wstring ConvertDateToString(const SYSTEMTIME& DateTime);

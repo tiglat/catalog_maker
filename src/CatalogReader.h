@@ -11,7 +11,7 @@
 #include "GlobalVars.h"
 #include "FileReader.h"
 #include "IStringOperations.h"
-#include "ICatalogLineParser.h"
+#include "ILineParser.h"
 #include "CatalogFormatDetector.h"
 #include "LineParserFactory.h"
 
@@ -22,7 +22,7 @@
                 Reads a catalog file created by the plugin and produces file
                 descriptors one by one. The format of the file is detected by
                 its content (see CatalogFormatDetector) and lines are parsed by
-                a parser of the detected format (see ICatalogLineParser).
+                a parser of the detected format (see ILineParser).
 
     Template parameters:
                 TChar   - char type (char or WCHAR)
@@ -35,7 +35,7 @@ class CatalogReader
 private:
 
     // Buffer size in characters
-    static const USHORT TEXT_LINE_LENGTH = 1000;
+    static const USHORT TEXT_LINE_LENGTH = 1024;
 
     // Shows what line of the catalog is expected by the reader.
     // The format of the file is detected by its first two lines.
@@ -57,6 +57,7 @@ private:
 
     // Directory path without root dir.
     TChar		_DirectoryShortName[TEXT_LINE_LENGTH + 1] = { 0 };
+    size_t      _DirectoryShortNameLen = 0;
 
     // Beginning position of short dir name. Short dir name is a part of path from root of file list.
     // For example, list file was created for files and subdirs of c:\somedir1\somedir2\somedir3.
@@ -82,7 +83,7 @@ private:
     TString		_FirstLine;
 
     // Parser of the detected format of the catalog
-    std::unique_ptr<ICatalogLineParser<TChar, TString>> _pLineParser;
+    std::unique_ptr<ILineParser<TChar, TString>> _pLineParser;
 
     // Detects the format of the catalog by its first lines
     CatalogFormatDetector<TChar, TString> _FormatDetector;
@@ -189,12 +190,12 @@ public:
         // if file is directory copy its name 
         if (FileInfo.Attr & 0x10)
         {
-            _pStringOperations->StrNCpy(FullFileName, _DirectoryShortName, MaxFileNameLen);
+            _pStringOperations->StrNCpy(FullFileName, MaxFileNameLen, _DirectoryShortName, _DirectoryShortNameLen);
         }
         else
         {
             // if file is file :)  build full name for that file
-            _pStringOperations->StrNCpy(FullFileName, _DirectoryShortName, MaxFileNameLen);
+            _pStringOperations->StrNCpy(FullFileName, MaxFileNameLen, _DirectoryShortName, _DirectoryShortNameLen);
             USHORT len = static_cast<USHORT>(_pStringOperations->StrLen(FullFileName));
 
             // get short file name
@@ -414,6 +415,15 @@ private:
         }
 
         _pStringOperations->StrCpy(_DirectoryShortName, &FileInfo.Name[_ShortDirNamePos]);
+
+        if constexpr (std::is_same_v<TChar, WCHAR>)
+        {
+            _DirectoryShortNameLen = wcslen(_DirectoryShortName);
+        } 
+        else
+        {
+            _DirectoryShortNameLen = strlen(_DirectoryShortName);
+        }
     }
 
     /*****************************************************************************

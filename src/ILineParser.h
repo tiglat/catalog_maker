@@ -5,7 +5,7 @@
 #include "GlobalVars.h"
 
 /*****************************************************************************
-    Class:       ICatalogLineParser
+    Class:       ILineParser
 ------------------------------------------------------------------------------
     Description:
                 Interface of a parser of catalog file lines. A parser detects
@@ -18,10 +18,10 @@
 
 *****************************************************************************/
 template <typename TChar, typename TString>
-class ICatalogLineParser
+class ILineParser
 {
 public:
-    virtual ~ICatalogLineParser() = default;
+    virtual ~ILineParser() = default;
 
     // Analyses the next header line of a list.
     // Returns false if the line doesn't match the format.
