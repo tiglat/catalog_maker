@@ -50,6 +50,11 @@ piligrim_pk@mail.ru
 Change history
 ==============
 
+ver. 5.0.0 - 13/12/2026
+    - new - Added support for the new CSV data format using "|" as a delimiter, which significantly reduces the final file size.
+    - fixed - Fixed file filtering by mask.
+    - Performed big code refactoring, fixed various bugs and improved plugin stability.
+
 ver. 4.2.0 - 23/11/2026
     - new - it is possible now to include into a list file creation date and time of files or directories.
 
