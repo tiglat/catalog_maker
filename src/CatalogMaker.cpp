@@ -597,6 +597,8 @@ ReadHeader(
                 WinCmd calls ReadHeaderEx 
                 to find out what files are in the archive
                 It is used with new version of TotalCmd to support files >2Gb
+
+                It is called from ReadHeaderExW as well if file format is ANSI
     Arguments:  
 
     Return Value:
@@ -739,7 +741,7 @@ ReadHeaderExW(
             HeaderDataEx->UnpSize = HeaderData.UnpSize;
             HeaderDataEx->UnpSizeHigh = HeaderData.UnpSizeHigh;
             HeaderDataEx->FileTime = HeaderData.FileTime;
-            MultiByteToWideChar(CP_ACP, 0, HeaderData.FileName, -1, HeaderDataEx->FileName, (int)wcslen(HeaderDataEx->FileName));
+            MultiByteToWideChar(CP_ACP, 0, HeaderData.FileName, -1, HeaderDataEx->FileName, (int)sizeof(HeaderDataEx->FileName)/sizeof(WCHAR));
         }
 
         return rc;
