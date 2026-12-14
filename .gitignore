@@ -183,3 +183,6 @@
 /.kilo/plans/1797103992338-catalogreader-gtest-plan.md
 /src/.kilo/rules/architecture.md
 /src/.kilo/rules/coding.md
+/src/Win32/Release/CsvLineGenerator.h.obj.dt.d.json
+/src/Win32/Release/CsvLineGenerator.h.obj.dt.module.json
+/src/Win32/Release/CsvLineGenerator.h.obj.dt.module.json.command
