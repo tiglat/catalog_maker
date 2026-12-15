@@ -280,7 +280,10 @@ private:
     {
         if (g_ViewParam.bDirName)
         {
-            InsertIndent(str, FileInfo.Indent);
+            if (g_FormatParam.bIndentAll)
+            {
+                InsertIndent(str, FileInfo.Indent);
+            }
 
             if (g_ViewParam.bApplyToDirs && g_ViewParam.bFullName)
             {
@@ -347,7 +350,7 @@ private:
             {
                 if (FileInfo.pPath != nullptr)
                 {
-                    InsertIndent(str, FileInfo.Indent + g_FormatParam.Width);
+                    InsertIndent(str, FileInfo.Indent);
                 }
             }
 

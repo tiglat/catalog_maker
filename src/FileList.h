@@ -503,7 +503,7 @@ private:
     }
 
     /*****************************************************************************
-        Routine:     CalculateIndent
+        Routine:     CalculateDirIndent
     ------------------------------------------------------------------------------
         Description:
                     Calculate Indent before File name if it is necessary
@@ -516,7 +516,7 @@ private:
 
 
     *****************************************************************************/
-    USHORT CalculateIndent(TChar *pStr)
+    USHORT CalculateDirIndent(TChar *pStr)
     {
         if (pStr == nullptr)
         {
@@ -530,12 +530,6 @@ private:
             Indent = _pStringOperations->StrNChr(pStr, '\\');
             Indent = Indent * g_FormatParam.Width;
         }
-        else
-            if (g_FormatParam.bIndentFiles && g_ViewParam.bFileName)
-            {
-                Indent = _pStringOperations->StrNChr(pStr, '\\');
-                Indent = Indent ? g_FormatParam.Width : 0;
-            }
 
         return Indent;
     }
@@ -675,7 +669,7 @@ private:
         pFileInfo->iType = FileType::FTYPE_DIRECTORY;
 
         auto PathLen = _pStringOperations->StrLen(pFileInfo->pPath);
-        pFileInfo->Indent = CalculateIndent(pFileInfo->pPath);
+        pFileInfo->Indent = CalculateDirIndent(pFileInfo->pPath);
         auto length = PathLen + pFileInfo->Indent;
         if (length > _Layout.FileNameColWidth)
         {
@@ -729,7 +723,12 @@ private:
             pFileInfo->iSize = 0;
         }
 
-        pFileInfo->Indent = CalculateIndent(pFileName);
+        pFileInfo->Indent = CalculateDirIndent(pFileName);
+
+        if (g_FormatParam.bIndentAll || g_FormatParam.bIndentFiles)
+        {
+            pFileInfo->Indent += g_FormatParam.Width;
+        }
 
         _Layout.TotalSize += pFileInfo->iSize;
         _Layout.TotalFiles++;
