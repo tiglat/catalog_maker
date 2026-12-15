@@ -20,6 +20,7 @@ struct FileListItem
     FILETIME	DateTime{};
     FILETIME	CreationDateTime{};
     DWORD		Attr{};
+    USHORT      Indent{};
 
     // Pointer to path part of file name passed into the plugin by TotalCommander.
     // It could be full, partly full or short.
@@ -51,7 +52,7 @@ private:
     std::list<TFilePtr> _List;
     typename std::list<TFilePtr>::iterator  _Cursor;
 
-    TListLayout _Layout;
+    TListLayout _Layout{};
 
     // Maximum size of file or dir found in the list. Used to calc width of size field
     DWORD64 _MaxSize = 0;
@@ -674,7 +675,8 @@ private:
         pFileInfo->iType = FileType::FTYPE_DIRECTORY;
 
         auto PathLen = _pStringOperations->StrLen(pFileInfo->pPath);
-        auto length = PathLen + CalculateIndent(pFileInfo->pPath);
+        pFileInfo->Indent = CalculateIndent(pFileInfo->pPath);
+        auto length = PathLen + pFileInfo->Indent;
         if (length > _Layout.FileNameColWidth)
         {
             _Layout.FileNameColWidth = (USHORT)length;
@@ -727,11 +729,11 @@ private:
             pFileInfo->iSize = 0;
         }
 
+        pFileInfo->Indent = CalculateIndent(pFileName);
+
         _Layout.TotalSize += pFileInfo->iSize;
         _Layout.TotalFiles++;
         if (pFileInfo->iSize > _MaxSize) { _MaxSize = pFileInfo->iSize; }
-
-        auto Length = (USHORT)_pStringOperations->StrLen(pFileName) + CalculateIndent(pFileName);
 
         pFileInfo->pName = SplitFileName(pFileName, &pFileInfo->pPath);
 
@@ -746,18 +748,28 @@ private:
         auto ExtLen = 0;
         if (pFileInfo->pExt)
         {
-            *pFileInfo->pExt = 0;
+            *pFileInfo->pExt = 0; // insert instead '.'
             ++pFileInfo->pExt;
-            ExtLen = (int)_pStringOperations->StrLen(pFileInfo->pExt);
-            if (ExtLen > _Layout.FileExtColWidth)
+            if (g_ViewParam.bExt)
             {
-                _Layout.FileExtColWidth = (USHORT) ExtLen;
+                ExtLen = (int)_pStringOperations->StrLen(pFileInfo->pExt);
+                if (ExtLen > _Layout.FileExtColWidth)
+                {
+                    _Layout.FileExtColWidth = (USHORT)ExtLen;
+                }
             }
+        }
+
+        auto Length = (USHORT)_pStringOperations->StrLen(pFileInfo->pName) + pFileInfo->Indent;
+        
+        if (g_ViewParam.bFullName && pFileInfo->pPath)
+        {
+            Length += (USHORT)_pStringOperations->StrLen(pFileInfo->pPath) + 1; // take into account slash between path and file name
         }
 
         if (g_ViewParam.bExt && !g_FormatParam.bExtSeparately)
         {
-            Length += ExtLen + 1;
+            Length += ExtLen + 1; // take into account '.'
         }
 
         if (Length > _Layout.FileNameColWidth)

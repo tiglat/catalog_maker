@@ -189,6 +189,15 @@
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
+    <CustomBuildStep>
+      <Command>copy /Y x64\Release\CatalogMaker.wcx64 "c:\Program Files\totalcmd\plugins\wcx\CatalogMaker\CatalogMaker.wcx64"</Command>
+    </CustomBuildStep>
+    <CustomBuildStep>
+      <Outputs>CatalogMaker.wcx64</Outputs>
+    </CustomBuildStep>
+    <CustomBuildStep>
+      <TreatOutputAsContent>true</TreatOutputAsContent>
+    </CustomBuildStep>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="AnsiStringOperations.cpp" />

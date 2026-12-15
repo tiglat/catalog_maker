@@ -35,6 +35,7 @@ struct TestFileListItem
     FILETIME    DateTime{};
     FILETIME    CreationDateTime{};
     DWORD       Attr{};
+    USHORT      Indent{};
     TChar*      pPath{ nullptr };
     TChar*      pName{ nullptr };
     TChar*      pExt{ nullptr };

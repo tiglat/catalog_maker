@@ -32,7 +32,6 @@ private:
     IStringOperations<TChar, TString> *_pStringOperations;
     TString _SourceFolder;
     TListLayout _Layout;
-    USHORT _DirIndent = 0;
 
 public:
     AlignedTextLineGenerator(
@@ -281,13 +280,7 @@ private:
     {
         if (g_ViewParam.bDirName)
         {
-            if (g_FormatParam.bIndentAll)
-            {
-                _DirIndent = _pStringOperations->StrNChr(FileInfo.pPath, '\\') - 1;
-                _DirIndent = (_DirIndent) * g_FormatParam.Width;
-            }
-
-            InsertIndent(str, _DirIndent);
+            InsertIndent(str, FileInfo.Indent);
 
             if (g_ViewParam.bApplyToDirs && g_ViewParam.bFullName)
             {
@@ -354,7 +347,7 @@ private:
             {
                 if (FileInfo.pPath != nullptr)
                 {
-                    InsertIndent(str, _DirIndent + g_FormatParam.Width);
+                    InsertIndent(str, FileInfo.Indent + g_FormatParam.Width);
                 }
             }
 
