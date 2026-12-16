@@ -55,7 +55,10 @@ private:
     TListLayout _Layout{};
 
     // Maximum size of file or dir found in the list. Used to calc width of size field
-    DWORD64 _MaxSize = 0;
+    DWORD64 _MaxSize{};
+
+    // To avoid calculation of indents for files
+    USHORT _DirIndent{};
 
 
 public:
@@ -528,6 +531,7 @@ private:
         if (g_FormatParam.bIndentAll)
         {
             Indent = _pStringOperations->StrNChr(pStr, '\\');
+            if (Indent > 0) --Indent; // first level dir should not be shifted
             Indent = Indent * g_FormatParam.Width;
         }
 
@@ -669,7 +673,8 @@ private:
         pFileInfo->iType = FileType::FTYPE_DIRECTORY;
 
         auto PathLen = _pStringOperations->StrLen(pFileInfo->pPath);
-        pFileInfo->Indent = CalculateDirIndent(pFileInfo->pPath);
+        _DirIndent = CalculateDirIndent(pFileInfo->pPath);
+        pFileInfo->Indent = _DirIndent;
         auto length = PathLen + pFileInfo->Indent;
         if (length > _Layout.FileNameColWidth)
         {
@@ -723,11 +728,9 @@ private:
             pFileInfo->iSize = 0;
         }
 
-        pFileInfo->Indent = CalculateDirIndent(pFileName);
-
-        if (g_FormatParam.bIndentAll || g_FormatParam.bIndentFiles)
+        if ((g_FormatParam.bIndentAll || g_FormatParam.bIndentFiles) && g_ViewParam.bDirName)
         {
-            pFileInfo->Indent += g_FormatParam.Width;
+            pFileInfo->Indent = _DirIndent + g_FormatParam.Width;
         }
 
         _Layout.TotalSize += pFileInfo->iSize;
