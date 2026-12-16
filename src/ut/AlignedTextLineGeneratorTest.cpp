@@ -232,3 +232,40 @@ TYPED_TEST(AlignedTextLineGeneratorTypedTest, DateAndTime)
 
     EXPECT_EQ(Expected, Gen.GetCurrentFileLine(File.Get()));
 }
+
+TYPED_TEST(AlignedTextLineGeneratorTypedTest, DateAndTimeAndAttr)
+{
+    using String = typename CatalogReaderTraits<TypeParam>::String;
+
+    g_ViewParam.bFileName = TRUE;
+    g_ViewParam.bDate = TRUE;
+    g_ViewParam.bTime = TRUE;
+    g_ViewParam.bAttr = TRUE;
+
+    const String Source = ToStr<TypeParam>("C:\\src\\");
+    AlignedTextLineGenerator<TestFileListItem<TypeParam>, TypeParam, String> Gen(this->StringOps(), Source, MakeLayout());
+
+    const FILETIME FileTime = MakeFileTimeUtc(2020, 1, 2, 3, 4, 5);
+
+    TestFileItem<TypeParam> File;
+    File.SetFile(ToStr<TypeParam>("f"), String(), String(), 0, 0x20);
+    File.SetDateTime(FileTime, FileTime);
+
+    String Date;
+    String Time;
+    ExpectedDateTime<TypeParam>(FileTime, this->StringOps(), Date, Time);
+    String Attr;
+    ExpectedAttribute<TypeParam>(this->StringOps(), 0x20, Attr);
+
+    const String Expected =
+        ToStr<TypeParam>("f") +
+        Repeat<TypeParam>(static_cast<TypeParam>(' '), 23) +
+        Date +
+        Repeat<TypeParam>(static_cast<TypeParam>(' '), 2) +
+        Time +
+        Repeat<TypeParam>(static_cast<TypeParam>(' '), 2) +
+        Attr +
+        ToStr<TypeParam>("\r\n");
+
+    EXPECT_EQ(Expected, Gen.GetCurrentFileLine(File.Get()));
+}

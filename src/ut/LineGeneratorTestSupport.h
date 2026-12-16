@@ -153,6 +153,18 @@ void ExpectedDateTime(
     Time = pOps->ConvertTimeToString(LocalTime);
 }
 
+template <typename TChar>
+void ExpectedAttribute(
+    IStringOperations<TChar, typename GeneratorTypes<TChar>::String>* pOps,
+    DWORD Attr,
+    typename GeneratorTypes<TChar>::String& AttrInText)
+{
+    AttrInText += (Attr & FILE_ATTRIBUTE_READONLY) ? 'r' : '-';
+    AttrInText += (Attr & FILE_ATTRIBUTE_ARCHIVE) ? 'a' : '-';
+    AttrInText += (Attr & FILE_ATTRIBUTE_HIDDEN) ? 'h' : '-';
+    AttrInText += (Attr & FILE_ATTRIBUTE_SYSTEM) ? 's' : '-';
+}
+
 // ----------------------------------------------------------------------------
 // Fixture: saves/restores the global settings and provides the ops pointer
 // ----------------------------------------------------------------------------
